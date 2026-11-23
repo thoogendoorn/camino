@@ -306,6 +306,32 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
 .model .story-text p{font-size:17.5px;margin:6px 0}
 .muted.small{font-size:14px}ul.tasks{list-style:none;padding:0}ul.tasks li{padding:8px 0;border-bottom:1px solid var(--line)}ul.tasks label{display:flex;gap:10px;align-items:flex-start}
 .panel.small{padding:10px 14px;margin:8px 0}
+/* flashcards */
+.fc-decks{display:block}.fc-decks>.panel{max-width:none;margin:16px 0}.fc-deck h2 small{font:500 16px Barlow,sans-serif}
+.fc-opts{display:flex;flex-wrap:wrap;gap:10px 16px;margin:12px 0}.fc-opt{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}.fc-opt select{min-height:40px}.fc-opt.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.fc-opt.chk input{width:20px;height:20px;accent-color:var(--blue)}
+.fc-tp{margin-top:14px}.fc-tr{grid-template-columns:minmax(0,180px) 0 minmax(0,1fr) 70px}.fc-tr b{font:600 16px Barlow,sans-serif}
+.fc-how li{margin:6px 0}
+.fc-run{max-width:720px;margin:0 auto}.fc-run>*{max-width:none}
+.fc-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}.fc-t{flex:1;font-weight:700;font-size:18px}.fc-n{color:var(--mut);font-variant-numeric:tabular-nums}
+.fc-prog{height:6px;background:var(--stone);border-radius:3px;overflow:hidden;margin-bottom:18px}.fc-prog i{display:block;height:100%;background:var(--blue);transition:width .25s}
+.fc-card{-webkit-tap-highlight-color:transparent;position:relative;border:1.5px solid var(--line);border-radius:18px;padding:28px 26px;min-height:240px;background:var(--bg);box-shadow:0 2px 0 var(--line);text-align:center;cursor:pointer;outline-offset:3px}
+.fc-card.intro{cursor:default;text-align:left}.fc-card.intro .fc-big,.fc-card.intro .fc-hint{text-align:center}
+.fc-k{color:var(--mut);font-weight:600;margin:0 0 8px}.fc-big{font:700 clamp(32px,6vw,46px)/1.15 "Barlow Condensed",sans-serif;margin:6px 0 10px;word-break:break-word}.fc-big.ans{color:var(--blue)}
+.fc-hint{color:var(--mut);margin:0 0 6px}.fc-pers{font-size:24px;font-weight:600;margin:14px 0 0}.fc-blank{color:var(--mut)}
+.fc-back{border-top:1.5px dashed var(--line);margin-top:18px;padding-top:16px}
+.fc-ex{font-size:19px;margin:12px 0 2px}.fc-ex b{color:var(--blue)}.fc-ex-en{color:var(--mut);margin:0 0 8px}
+.fc-meta{font-size:15px;color:var(--mut);margin:10px 0 0}.fc-src{font-size:13px;color:var(--mut);margin:12px 0 0}
+.fc-an{text-align:left;max-width:460px;margin:10px auto 0}.fc-an p{margin:0 0 4px;font-size:19px}.fc-an ul{margin:0;padding-left:20px}.fc-an li{margin:3px 0}
+.fc-ok{color:var(--good);font-size:13px;font-weight:600;margin-left:4px}.fc-later{color:var(--bad);font-size:13px;font-weight:600;margin-left:4px}.fc-later a{color:inherit}
+.fc-new{position:absolute;top:12px;right:14px;background:var(--yel);color:#222;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;text-transform:uppercase;letter-spacing:.04em}
+.fc-say{min-height:36px;padding:4px 10px;vertical-align:middle}
+.fc-table{margin:10px auto 0;min-width:240px}.fc-table th{text-align:right;color:var(--mut);font-weight:600;padding:4px 12px 4px 0}.fc-table td{text-align:left;font-size:19px;padding:4px 0}.fc-table tr.hi td,.fc-table tr.hi th{color:var(--blue);font-weight:700}
+.fc-type{margin-top:16px}.fc-type input{flex:1;font-size:20px;min-height:48px}
+.fc-actions{justify-content:center;margin-top:16px;flex-wrap:wrap}
+.fc-g{flex:1 1 0;min-width:100px;flex-direction:column;gap:0;line-height:1.2;padding:8px 10px}.fc-g small{font-weight:500;color:var(--mut);font-size:13px}
+.fc-g.g1{border-color:var(--bad)}.fc-g.g1 b{color:var(--bad)}.fc-g.g3{border-color:var(--blue)}.fc-g.sug{box-shadow:0 0 0 3px var(--yel)}
+.fc-res{font-weight:600;margin:12px 0 0}.fc-res.ok{color:var(--good)}.fc-res.half{color:var(--close)}.fc-res.bad{color:var(--bad)}
+@media(max-width:520px){.fc-card{padding:22px 16px;min-height:200px}.fc-g{min-width:70px;padding:8px 4px}.fc-tr{grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr) 56px}}
 </style>
 </head>
 <body>
@@ -313,7 +339,7 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
   <a class="brand" href="#today"><span class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#f5b700" stroke-width="3" stroke-linecap="round" fill="none"><path d="M20 35L4 14M20 35L9 9M20 35L15 6M20 35V5M20 35L25 6M20 35L31 9M20 35L36 14"/><path d="M4 14C8 6 14 4 20 4s12 2 16 10"/></g></svg></span><span class="bt">Camino</span></a>
   <div class="navwrap"><button class="navarr" id="navl" type="button" aria-label="Scroll menu left" hidden>‹</button>
   <nav id="nav" aria-label="Main">
-    <a href="#today">Today</a><a href="#camino">Path</a><a href="#grammar">Grammar</a><a href="#review">Review</a><a href="#gym">Practice</a><a href="#studio">Speak &amp; write</a><a href="#exams">Exams</a><a href="#decks">Decks</a><a href="#verbs">Verbs</a><a href="#library">Library</a><a href="#tutor">Tutor</a><a href="#progress">Progress</a><a href="#prefs">Settings</a>
+    <a href="#today">Today</a><a href="#camino">Path</a><a href="#grammar">Grammar</a><a href="#review">Review</a><a href="#cards">Flashcards</a><a href="#gym">Practice</a><a href="#studio">Speak &amp; write</a><a href="#exams">Exams</a><a href="#decks">Decks</a><a href="#verbs">Verbs</a><a href="#library">Library</a><a href="#tutor">Tutor</a><a href="#progress">Progress</a><a href="#prefs">Settings</a>
   </nav>
   <button class="navarr" id="navr" type="button" aria-label="Scroll menu right" hidden>›</button><div class="navtrack" id="navtrack" aria-hidden="true" hidden><div class="navthumb" id="navthumb"></div></div></div>
   <span id="syncstate">Saved in this browser</span>
@@ -324,7 +350,7 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
 /* Loads the app in order. Course files are looked for in data/ first, then next to index.html,
    so the app also works if the data folder's files were uploaded without the folder. */
 (function () {
-  var files = ['verbs.js', 'data/define.js', 'data/resources.js', 'data/a1a.js', 'data/a1b.js', 'data/a2a.js', 'data/a2b.js', 'data/b1a.js', 'data/b1b.js', 'data/b2a.js', 'data/b2b.js', 'data/legacy-c.js', 'data/c1a.js', 'data/c1b.js', 'data/c1c.js', 'data/c2a.js', 'data/c2b.js', 'data/decks1.js', 'data/decks2.js', 'data/decks3.js', 'data/decks4.js', 'data/decks5.js', 'data/decks6.js', 'data/decks7.js', 'data/mock-a1.js', 'data/mock-a2.js', 'data/mock-b1.js', 'data/mock-b2.js', 'data/mock-c1.js', 'data/mock-a1b.js', 'data/mock-a2b.js', 'data/mock-b1b.js', 'data/mock-b2b.js', 'data/mock-c1b.js', 'data/practice-a1.js', 'data/practice-a2.js', 'data/practice-b1.js', 'data/practice-b2.js', 'data/practice-c1.js', 'data/practice-c1b.js', 'data/practice-c2.js', 'data/practice-extra.js', 'data/practice-a1b.js', 'data/practice-a2b.js', 'data/practice-b1b.js', 'data/practice-b2b.js', 'data/practice-c1c.js', 'data/practice-c2b.js', 'data/reader-a1.js', 'data/reader-a1b.js', 'data/reader-a1c.js', 'data/reader-a2.js', 'data/reader-a2b.js', 'data/reader-a2c.js', 'data/reader-b1.js', 'data/reader-b1b.js', 'data/reader-b2.js', 'data/reader-b2b.js', 'data/reader-c1.js', 'data/reader-c1b.js', 'data/culture1.js', 'data/culture2.js', 'data/talk-a.js', 'data/talk-b.js', 'data/talk-c.js', 'data/writing-types.js', 'data/pron.js', 'data/migrate.js', 'config.js', 'core.js', 'ex.js', 'practice.js', 'exams.js', 'grammar.js', 'reader.js', 'studio.js', 'app.js'];
+  var files = ['verbs.js', 'data/define.js', 'data/resources.js', 'data/a1a.js', 'data/a1b.js', 'data/a2a.js', 'data/a2b.js', 'data/b1a.js', 'data/b1b.js', 'data/b2a.js', 'data/b2b.js', 'data/legacy-c.js', 'data/c1a.js', 'data/c1b.js', 'data/c1c.js', 'data/c2a.js', 'data/c2b.js', 'data/decks1.js', 'data/decks2.js', 'data/decks3.js', 'data/decks4.js', 'data/decks5.js', 'data/decks6.js', 'data/decks7.js', 'data/mock-a1.js', 'data/mock-a2.js', 'data/mock-b1.js', 'data/mock-b2.js', 'data/mock-c1.js', 'data/mock-a1b.js', 'data/mock-a2b.js', 'data/mock-b1b.js', 'data/mock-b2b.js', 'data/mock-c1b.js', 'data/practice-a1.js', 'data/practice-a2.js', 'data/practice-b1.js', 'data/practice-b2.js', 'data/practice-c1.js', 'data/practice-c1b.js', 'data/practice-c2.js', 'data/practice-extra.js', 'data/practice-a1b.js', 'data/practice-a2b.js', 'data/practice-b1b.js', 'data/practice-b2b.js', 'data/practice-c1c.js', 'data/practice-c2b.js', 'data/reader-a1.js', 'data/reader-a1b.js', 'data/reader-a1c.js', 'data/reader-a2.js', 'data/reader-a2b.js', 'data/reader-a2c.js', 'data/reader-b1.js', 'data/reader-b1b.js', 'data/reader-b2.js', 'data/reader-b2b.js', 'data/reader-c1.js', 'data/reader-c1b.js', 'data/culture1.js', 'data/culture2.js', 'data/talk-a.js', 'data/talk-b.js', 'data/talk-c.js', 'data/writing-types.js', 'data/pron.js', 'data/migrate.js', 'config.js', 'core.js', 'ex.js', 'practice.js', 'exams.js', 'grammar.js', 'reader.js', 'studio.js', 'flash.js', 'app.js'];
   window.CAMINO_MISSING = [];
   function load(src, done, retry) {
     var s = document.createElement('script'); s.src = src;

@@ -9,6 +9,7 @@ A free, self-contained Spanish course for the browser: Castilian Spanish from A1
 * **Exams:** an adaptive placement test, a level exam for A1–C1, and DELE-style mock exams (A1, A2, B1, B2, C1; two per level) with all four papers, timed and scored like the real thing. Writing and speaking are marked by you against the DELE criteria and a model answer; AI marking is optional.
 * **Rule first:** every stage opens with its grammar, and no session asks about a rule you haven't been shown: an unread rule appears as a card before the questions, verb forms you haven't met yet are explained on the word card and asked as a choice rather than typed, and the gender, tense and practice pools only use what you've been taught. A **📖 Rule** button in every exercise opens the rule behind the question, and the **Grammar** page lists every rule and all 15 tenses (use, formation, endings), searchable.
 * **Practice (Entreno):** transformations, error hunt, contrast pairs, collocations, register, word building (about 2,730 hand-written items from A1 to C2, every set tied to the stage that teaches its rule, so nothing is asked before it has been explained), plus conjugation in context, tenses in a story, dictogloss and a speed round built from the course texts.
+* **Flashcards (Tarjetas):** three decks on the same FSRS schedule as your reviews. **Palabras**: every word in the course (about 6,260, about 1,270 of them verbs) in course order, Spanish → English, English → Spanish or mixed, until every one is known long-term; these are the same cards as your stage and deck words. **Formas de tus etapas**: the conjugated verb forms the texts of your stages actually use (lee, fue, he comido…), shown in their sentence, so you learn to recognise them before the lesson, even when their tense comes later; every stage page offers its forms as a session. **Conjugación**: verb + tense + person → form, one table at a time (see the table, then recall each person), typed or flipped, in the tenses and verbs you choose. Keys: Space turns the card, 1–4 grade it, P plays the audio.
 * **Mistake notebook:** every answer is filed under its grammar point or word topic; your weakest points get a 10-minute session.
 * **Library (Biblioteca):** 110 original graded texts from A1 to C1 (about 51,000 words), enough for at least 3 hours of reading and listening at every level (the Library shows the hours per level). Ten serials told in chapters (a year in Madrid, a new life in Cádiz, a flatshare comedy, a summer job in Asturias, a mystery on the Camino, a bookshop in Malasaña, a Galician family house, a missing painting in Albarracín, a translator's secret, a mining town in El Bierzo), biographies (Picasso, Nadal, Gloria Fuertes, Lorca, Matute, Cajal, Margarita Salas, Ochoa, Concepción Arenal, Campoamor, Machado, Zambrano), Spanish history from Atapuerca to the Transition, easy news, essays, reportage, interviews and short fiction. A1 texts use only the present tense; A2 adds the past tenses. Every word is tappable for its meaning, with a button to add it to **My words** (a personal deck on the Decks page). Each text has 5–6 comprehension questions, and the reading time is logged as input automatically.
 * **Listening:** a sentence-by-sentence player with speed control, highlighting, two voices for dialogues, **Listen first** mode (text hidden until you choose to see it) and keyboard control: Space play/pause, R or ← repeat the last sentence, → next sentence. A guided worksheet for any podcast episode logs minutes, a summary and the words you caught.
@@ -99,9 +100,9 @@ The key is stored only in your browser's local storage, is never included in bac
 
 ## 5. Daily routine (45 minutes)
 
-1. **Review** everything due (10–20 min).
+1. **Review** everything due (10–20 min), and the verb-form **flashcards** that are due.
 2. One or two **lesson steps** of your current stage (10–15 min).
-3. A **batch of new words** from the stage or a deck (5–10 min).
+3. A **batch of new words** from the stage, a deck or the Flashcards page (5–10 min). Early on, also learn the verb forms of your next stage as flashcards before the lesson.
 4. **Read or listen** in the Library (a graded text at your level logs itself), or listen to the stage's podcast and log it with the worksheet (15+ min).
 5. Do your **one-minute talk** (Speak & write) every day, and write one portfolio text a week. Use **Practice** (Entreno) whenever you have spare minutes.
 
@@ -125,6 +126,7 @@ practice.js    new exercise types, workouts, mistake notebook
 exams.js       placement test, level exams, mock exams
 grammar.js     rule-first logic: Grammar page, rule sheet, form notes, tense explanations, what has been taught
 reader.js      library: graded reader, listening player, Living in Spain modules, My words, native recordings
+flash.js       flashcards: all words, verb forms from your stages, conjugation tables
 studio.js      speak & write: daily talk, pronunciation, writing portfolio, corrections, exam speaking
 data/talk-*.js    one-minute talk topics with model answers (A1–C2)
 data/writing-types.js  writing portfolio: text types, checklists, phrases, models, tasks

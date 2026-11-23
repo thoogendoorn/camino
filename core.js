@@ -78,6 +78,9 @@
   C.CULTURE = (CM.cult || []).slice().sort((a, b) => C.lvIdx(a.level) - C.lvIdx(b.level));
   C.CULT = {}; C.CULTURE.forEach((m, i) => { m.vocab = P.V(m.V); m.n = i; m.culture = true; m.vids = m.vocab.map(v => addItem(C.vid(v[0]), 'v', v, m)); C.CULT[m.id] = m; });
   // My words: cards the learner adds from texts (registered once the saved state is known)
+  // frequent verbs from the verb trainer that no stage or deck teaches yet: they become word cards too
+  C.VERBSRC = { id: 'verbos', title: 'Frequent verbs', desc: 'Core verbs from the verb trainer', level: 'A2', deck: true, vocab: [], vids: [] };
+  (G.Verbs ? G.Verbs.VERBS : []).forEach(([inf, en]) => { const id = C.vid(inf); if (C.ITEMS[id]) return; const v = [inf, en]; addItem(id, 'v', v, C.VERBSRC); C.VERBSRC.vocab.push(v); C.VERBSRC.vids.push(id); });
   C.MY = { id: 'my-words', title: 'My words', level: 'A1', deck: true, mine: true, vocab: [], vids: [] };
   C.addItem = addItem;
   C.PRACTICE = (CM.practice || []).map((b, i) => {
@@ -158,15 +161,13 @@
   const clampD = d => Math.min(10, Math.max(1, d));
   const D0 = g => clampD(W[4] - (g - 3) * W[5]);
   C.retrievability = (c, now = Date.now()) => c.last ? Math.pow(1 + FACTOR * ((now - c.last) / DAY) / c.s, DECAY) : 0;
-  C.grade = (id, g) => { // g: 1 again, 2 hard, 3 good, 4 easy
-    const now = Date.now();
-    let c = C.S.cards[id];
-    const rec = C.dayRec();
-    rec.n++; if (g > 1) rec.c++;
-    if (!c) {
+  // pure step: the card after grade g (1 again, 2 hard, 3 good, 4 easy); the old card is not changed
+  const nextCard = (old, g, now) => {
+    let c;
+    if (!old) {
       c = { d: D0(g), s: W[g - 1], r: 1, l: g === 1 ? 1 : 0, last: now };
-      rec.w++; if (id[0] === 'v') rec.v = (rec.v || 0) + 1;
     } else {
+      c = Object.assign({}, old);
       const R = C.retrievability(c, now);
       const elapsed = (now - (c.last || now)) / DAY;
       let d = c.d - W[6] * (g - 3);
@@ -184,10 +185,20 @@
     }
     const ivlDays = c.s / FACTOR * (Math.pow(RET, 1 / DECAY) - 1); // == s at 90% retention
     c.due = g === 1 ? now + 10 * 60e3 : now + Math.max(1, Math.round(ivlDays)) * DAY - 3 * 3600e3;
+    return c;
+  };
+  C.grade = (id, g) => {
+    const now = Date.now(), old = C.S.cards[id], rec = C.dayRec();
+    rec.n++; if (g > 1) rec.c++;
+    if (!old) { rec.w++; if (id[0] === 'v') rec.v = (rec.v || 0) + 1; }
+    const c = nextCard(old, g, now);
     C.S.cards[id] = c;
     C.save();
     return c;
   };
+  // how long until a card comes back after each grade (ms), for the flashcard buttons
+  C.preview = id => [1, 2, 3, 4].map(g => { const now = Date.now(); return nextCard(C.S.cards[id], g, now).due - now; });
+  C.fmtIvl = ms => { const m = ms / 60e3; if (m < 60) return Math.max(1, Math.round(m)) + ' min'; const d = ms / DAY; if (d < 1.5) return '1 day'; if (d < 30) return Math.round(d) + ' days'; if (d < 365) return Math.round(d / 30) + ' mo'; return (d / 365).toFixed(1) + ' yr'; };
   C.isDue = (c, now = Date.now()) => c && c.due <= now;
   C.dueCards = () => { const now = Date.now(); return Object.keys(C.S.cards).filter(k => C.ITEMS[k] && C.S.cards[k].due <= now).sort((a, b) => C.S.cards[a].due - C.S.cards[b].due); };
   C.has = id => !!C.S.cards[id];

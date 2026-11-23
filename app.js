@@ -4,7 +4,7 @@
   const { $, $$, esc } = C;
   const S = () => C.S;
   const A = G.App = {};
-  const ROUTES = ['today', 'camino', 'grammar', 'review', 'gym', 'studio', 'exams', 'decks', 'verbs', 'library', 'tutor', 'progress', 'prefs', 'about'];
+  const ROUTES = ['today', 'camino', 'grammar', 'review', 'cards', 'gym', 'studio', 'exams', 'decks', 'verbs', 'library', 'tutor', 'progress', 'prefs', 'about'];
   let unitStep = {}; // remembered open step per unit (in memory)
   let readTab = {};  // remembered reading tab per unit
 
@@ -62,7 +62,7 @@
   };
   const navShowActive = () => { const nav = $('#nav'), on = $('#nav a.on'); if (!nav || !on) return; const a = on.offsetLeft - nav.offsetLeft, b = a + on.offsetWidth; if (a < nav.scrollLeft + 8 || b > nav.scrollLeft + nav.clientWidth - 8) nav.scrollTo({ left: Math.max(0, a - (nav.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' }); if (A.navUpdate) A.navUpdate(); };
 
-  const views = () => ({ today: viewToday, camino: viewCamino, grammar: () => G.GRAM.view(), studio: () => G.STUDIO.view(), review: viewReview, gym: viewGym, exams: () => G.EXAMS.view(), decks: viewDecks, verbs: viewVerbs, library: viewLibrary, tutor: viewTutor, progress: viewProgress, prefs: viewSettings, about: viewAbout });
+  const views = () => ({ today: viewToday, camino: viewCamino, grammar: () => G.GRAM.view(), studio: () => G.STUDIO.view(), review: viewReview, cards: () => G.FLASH.view(), gym: viewGym, exams: () => G.EXAMS.view(), decks: viewDecks, verbs: viewVerbs, library: viewLibrary, tutor: viewTutor, progress: viewProgress, prefs: viewSettings, about: viewAbout });
   A.render = () => {
     const r = A.route();
     $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + r || (r.startsWith('unit-') && a.getAttribute('href') === '#camino') || (/^(story|culture)-/.test(r) && a.getAttribute('href') === '#library')));
@@ -127,6 +127,7 @@
       <a class="plan-card" href="${(() => { const s = G.READER && G.READER.todayPick(); return s ? '#story-' + s.id : '#library'; })()}"><span class="pc-k">4 · Input</span><span class="pc-big">${Math.round(rec.i || 0)}<small>/${inputT} min</small></span><span class="pc-s">${(() => { const s = G.READER && G.READER.todayPick(); return s ? 'Read: <b>' + esc(s.title) + '</b> · ' + s.min + ' min' : esc((u.res[0] || {}).t || 'Listen to a podcast'); })()}</span></a>
     </div>
     ${G.STUDIO ? G.STUDIO.todayLine() : ''}
+    ${G.FLASH ? G.FLASH.todayLine() : ''}
     ${C.weakTags().length ? `<p class="note">Weak points this week: <b>${C.weakTags().slice(0, 3).map(t => esc(t.tag)).join('</b>, <b>')}</b>. <a href="#gym">Practise them for 10 minutes</a>.</p>` : ''}
     <div class="row wrap"><a class="btn primary" href="#unit-${u.id}">Continue stage ${u.n + 1}</a>${due ? '<a class="btn" href="#review">Start reviews</a>' : ''}<a class="btn" href="#gym">Extra practice</a>${C.ai.available() ? '<a class="btn" href="#tutor">Talk with the tutor</a>' : ''}</div></section>
     <section class="band"><h2>This week</h2>${weekStrip()}<div class="kpis">
@@ -184,6 +185,7 @@
     return `<section class="band unit-head"><p class="kicker"><a href="#camino">El Camino</a> · Etapa ${lv.etapa} · ${u.level} ${esc(lv.name)} · Stage ${u.n + 1}</p><h1>${esc(u.title)}</h1>
       <ul class="cando">${u.goal.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
       <p class="muted">${u.vocab.length} words (${learned} learned) · ${u.drills.length} grammar drills · ${u.sentences.length} key sentences · ${u.readings.length} reading${u.readings.length === 1 ? '' : 's'}</p>
+      ${(() => { if (!G.FLASH || us.done) return ''; const k = G.FLASH.unitFormCount(u); return k.fresh ? `<p class="note">This stage uses <b>${k.total}</b> verb forms${k.untaught ? `, <b>${k.untaught}</b> of them from tenses you haven't been taught yet` : ''}. <button class="btn small" data-fcunit="${u.id}">Learn them as flashcards first</button> <span class="muted">(${k.fresh} not practised yet)</span></p>` : ''; })()}
       ${us.done ? `<p class="stamp">${G.ICON.shell} Stage complete · best checkpoint ${Math.round(us.best * 100)}%</p>` : !open ? `<p class="note">${G.ICON.lock} This stage opens when you finish stage ${u.n}. You can take its checkpoint now to skip ahead.</p>` : ''}</section>
     <div class="unit-grid"><nav class="steps" aria-label="Steps">${C.STEPS.map(([k, l, d], i) => `<button class="step ${us.steps[k] ? 'ok' : ''} ${cur === k ? 'cur' : ''}" data-step="${k}" ${!open && k !== 'check' ? 'disabled' : ''}><span class="sn">${us.steps[k] ? G.ICON.check : i + 1}</span><span><b>${l}</b><small>${d}</small></span></button>`).join('')}</nav>
     <div class="step-body" id="stepbody">${stepBody(u, open ? cur : 'check')}</div></div>
@@ -232,6 +234,7 @@
   }
   binders.unit = id => {
     const u = C.UNIT[id]; if (!u) return;
+    $$('[data-fcunit]').forEach(b => b.onclick = () => G.FLASH.startUnit(b.dataset.fcunit));
     const body = $('#stepbody');
     $$('.step').forEach(b => b.onclick = () => { unitStep[u.id] = b.dataset.step; $$('.step').forEach(x => x.classList.toggle('cur', x === b)); body.innerHTML = stepBody(u, b.dataset.step); bindStep(u, b.dataset.step); if (innerWidth < 760) body.scrollIntoView({ behavior: 'smooth' }); });
     bindStep(u, unitStep[u.id] || (C.isUnlocked(u) ? nextStep(u)[0] : 'check'));
@@ -378,6 +381,7 @@
       <div class="row"><button class="btn primary" data-pw="weak">10-minute weak-point session</button></div>` : '<p class="muted">Answer some questions first: every mistake is filed under its grammar point or word topic, and your weakest ones appear here.</p>'}</section>`;
   }
   binders.exams = () => G.EXAMS.bind();
+  binders.cards = () => { G.FLASH.bind(); G.FLASH.afterRender(); };
   binders.gym = () => {
     $$('[data-pw]').forEach(b => b.onclick = () => { const k = b.dataset.pw, w = PRAC.WORKOUTS.find(x => x[0] === k); const items = PRAC.workout(k); EX.run({ title: w[1], items, requeue: k !== 'speed' && k !== 'tenses' && k !== 'dicto', graded: k !== 'speed', onDone: () => A.render() }); });
     $$('[data-wt]').forEach(b => b.onclick = () => EX.run({ title: b.dataset.wt, items: PRAC.tagItems(b.dataset.wt, 12), onDone: () => A.render() }));
@@ -418,6 +422,7 @@
 
   // ---------- VERBS ----------
   let vState = { tenses: ['pres'], verbs: 'core', verb: 'tener' };
+  A.showVerb = v => { vState.verb = v; };
   function viewVerbs() {
     if (!vState.picked) { const ok = Verbs.TENSES.filter(x => C.tenseTaught(x.id)).map(x => x.id); vState.tenses = ok.length ? ok.slice(-3) : ['pres']; }
     const lv = C.currentLevel(), order = C.LEVELS.map(l => l.id);
@@ -710,12 +715,12 @@ grant select, insert, update on public.camino_state to authenticated;`;
       <li><b>On claude.ai:</b> sync and the AI tutor work automatically.</li></ul>
     <p>Progress is stored in the browser you use. To use several devices, set up free Supabase sync or move backup files between them (Settings). Each address (claude.ai, your GitHub Pages site, a local file) keeps its own progress, so use backups to move between them.</p>
     <h2>Roadmap</h2><ul>
-      <li><b>Done:</b> standalone mode, optional Supabase sync, your-own-key AI tutor, browser speech recognition, placement test, level exams and DELE-style mocks, ten practice types with a mistake notebook, all 87 stages from A1 to C2 at full depth (about 6,000 words), rule-first teaching with a Grammar page and a 📖 Rule button in every exercise, and a Library with 110 graded texts (at least 3 hours of reading and listening per level, A1–C1), a listening player and 21 Living in Spain modules, and a Speak & write studio: a daily one-minute talk, pronunciation drills, a writing portfolio by text type, and corrections that feed your reviews and mistake notebook.</li>
+      <li><b>Done:</b> standalone mode, optional Supabase sync, your-own-key AI tutor, browser speech recognition, placement test, level exams and DELE-style mocks, ten practice types with a mistake notebook, all 87 stages from A1 to C2 at full depth (about 6,000 words), rule-first teaching with a Grammar page and a 📖 Rule button in every exercise, and a Library with 110 graded texts (at least 3 hours of reading and listening per level, A1–C1), a listening player and 21 Living in Spain modules, Flashcards for every word in the course, for the verb forms each stage uses and for conjugation tables, and a Speak & write studio: a daily one-minute talk, pronunciation drills, a writing portfolio by text type, and corrections that feed your reviews and mistake notebook.</li>
       <li><b>Next:</b> installable app with offline mode, an adaptive daily plan, a weekly report and search.</li></ul></section>`;
   }
 
   // ---------- boot ----------
-  const quiet = () => !EX.isActive() && !(G.STUDIO && G.STUDIO.busy());
+  const quiet = () => !EX.isActive() && !(G.STUDIO && G.STUDIO.busy()) && !(G.FLASH && G.FLASH.busy());
   document.addEventListener('camino:caps', () => { if (quiet()) A.render(); });
   document.addEventListener('camino:synced', () => { if (quiet()) A.render(); });
   document.addEventListener('camino:sync', syncBadge);
