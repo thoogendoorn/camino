@@ -129,7 +129,7 @@
     ${G.STUDIO ? G.STUDIO.todayLine() : ''}
     ${G.FLASH ? G.FLASH.todayLine() : ''}
     ${C.weakTags().length ? `<p class="note">Weak points this week: <b>${C.weakTags().slice(0, 3).map(t => esc(t.tag)).join('</b>, <b>')}</b>. <a href="#gym">Practise them for 10 minutes</a>.</p>` : ''}
-    <div class="row wrap"><a class="btn primary" href="#unit-${u.id}">Continue stage ${u.n + 1}</a>${due ? '<a class="btn" href="#review">Start reviews</a>' : ''}<a class="btn" href="#gym">Extra practice</a>${C.ai.available() ? '<a class="btn" href="#tutor">Talk with the tutor</a>' : ''}</div></section>
+    <div class="row wrap"><a class="btn primary" href="#unit-${u.id}">Continue stage ${u.n + 1}</a>${due ? '<a class="btn" href="#review">Start reviews</a>' : ''}<a class="btn" href="#gym">Extra practice</a>${C.ai.available() ? '<a class="btn" href="#tutor" data-voicecall>🎙 Voice call with the tutor</a>' : ''}</div></section>
     <section class="band"><h2>This week</h2>${weekStrip()}<div class="kpis">
       <div><b>${C.fmtN(st.known)}</b><span>words known long-term</span></div><div><b>${C.fmtN(st.words)}</b><span>words started of ${C.fmtN(C.VOCAB_TOTAL)}</span></div><div><b>${C.fmtMin(st.totalMin)}</b><span>total study</span></div><div><b>${st.unitsDone}/${C.UNITS.length}</b><span>stages complete</span></div><div><b>${Math.round(st.acc * 100)}%</b><span>review accuracy</span></div></div></section>`;
   }
@@ -475,7 +475,7 @@
   };
 
   // ---------- TUTOR ----------
-  let chat = { mode: 'talk', scen: null, msgs: [], busy: false, opt: {}, fb: null };
+  let chat = { mode: 'talk', scen: null, msgs: [], busy: false, opt: {}, fb: null, voice: false };
   const TMODES = [['talk', 'Role-play'], ['debate', 'Debate'], ['interview', 'Job interview'], ['phone', 'Phone call'], ['retell', 'Retell a story'], ['free', 'Free chat'], ['ask', 'Ask a question']];
   const DEBATES = ['Las ciudades deberían prohibir los coches privados en el centro.', 'La semana laboral debería ser de cuatro días.', 'Los deberes en primaria deberían prohibirse.', 'Las redes sociales deberían estar prohibidas para menores de dieciséis años.', 'El turismo masivo hace más mal que bien a las ciudades.', 'Votar debería ser obligatorio.', 'Los colegios públicos deberían tener uniforme.', 'Es mejor vivir en un pueblo que en una gran ciudad.', 'La inteligencia artificial destruirá más empleos de los que creará.', 'Los museos deberían ser gratuitos.', 'Habría que eliminar los exámenes finales en la universidad.', 'Comer carne debería costar más, con un impuesto especial.'];
   const JOBS = ['camarero o camarera en un restaurante de Madrid', 'recepcionista en un hotel de Barcelona', 'profesor o profesora de idiomas en una academia', 'programador o programadora en una empresa tecnológica', 'enfermero o enfermera en un hospital', 'dependiente o dependienta en una tienda de ropa', 'becario o becaria en una empresa de marketing', 'guía turístico en Sevilla'];
@@ -503,16 +503,17 @@
       ${chat.mode === 'interview' ? `<select id="topt" data-k="job" aria-label="Job" lang="es">${JOBS.map(d => `<option ${d === chat.opt.job ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>` : ''}
       ${chat.mode === 'phone' ? `<select id="topt" data-k="call" aria-label="Call" lang="es">${CALLS.map(([k, t]) => `<option value="${k}" ${k === chat.opt.call ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
       ${chat.mode === 'retell' ? (storyPool.length ? `<select id="topt" data-k="story" aria-label="Story" lang="es">${storyPool.slice(0, 80).map(st => `<option value="${st.id}" ${st.id === chat.opt.story ? 'selected' : ''}>${st.level} · ${esc(st.title)}${R2.isRead(st.id) ? ' ✓' : ''}</option>`).join('')}</select>` : '') : ''}
-      ${chat.mode === 'talk' ? `<select id="scen" aria-label="Scenario"><optgroup label="Stages">${avail.map(u => `<option value="${u.id}" ${u.id === chat.scen ? 'selected' : ''}>${u.n + 1}. ${esc(u.title)}</option>`).join('')}</optgroup><optgroup label="Living in Spain">${C.CULTURE.map(m => `<option value="c:${m.id}" ${'c:' + m.id === chat.scen ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</optgroup></select>` : ''}<button class="btn ghost" id="treset">New conversation</button></div>
+      ${chat.mode === 'talk' ? `<select id="scen" aria-label="Scenario"><optgroup label="Stages">${avail.map(u => `<option value="${u.id}" ${u.id === chat.scen ? 'selected' : ''}>${u.n + 1}. ${esc(u.title)}</option>`).join('')}</optgroup><optgroup label="Living in Spain">${C.CULTURE.map(m => `<option value="c:${m.id}" ${'c:' + m.id === chat.scen ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</optgroup></select>` : ''}<button class="btn ghost" id="treset">New conversation</button>${chat.mode !== 'ask' ? `<button class="btn ${chat.voice ? '' : 'primary'}" id="tvoice">${chat.voice ? '⌨ Back to text chat' : '🎙 Voice call'}</button>` : ''}</div>
       ${chat.mode === 'talk' ? `<p class="note">${esc(scenOf(chat.scen).talk)}</p>` : ''}
       ${chat.mode === 'debate' ? `<p class="note">Say whether you agree with the motion; the tutor argues the other side, asks you to justify and pushes back. Use connectors to argue (en primer lugar, sin embargo, por consiguiente…).${C.lvIdx(cur.level) < 3 ? ' Debates work best from B2; the tutor will keep it simple for you.' : ''}</p>` : ''}
       ${chat.mode === 'interview' ? `<p class="note">A job interview in Spain, with usted. The interviewer asks one question at a time: experience, strengths, a difficult situation, why this job. At the end, ask for feedback.</p>` : ''}
       ${chat.mode === 'phone' ? `<p class="note">${esc((CALLS.find(c => c[0] === chat.opt.call) || CALLS[0])[1])}: a phone call, so no gestures to help. Spell names, confirm numbers and times. Tip: switch on reading replies aloud in Settings and use the microphone.</p>` : ''}
       ${chat.mode === 'retell' ? (chat.opt.story && R2.STORY[chat.opt.story] ? `<p class="note">Retell <a href="#story-${chat.opt.story}">${esc(R2.STORY[chat.opt.story].title)}</a> in your own words. The tutor knows the text, asks what happened and why, and then asks for your opinion.</p>` : '<p class="note">Read a story in the Library first.</p>') : ''}
-      <div class="chat" id="chat">${chat.msgs.map(m => `<div class="msg ${m.role}">${m.role === 'assistant' ? C.md(m.content) : esc(m.content)}${m.role === 'assistant' && C.canSpeak() ? `<button class="btn icon say" data-sayc="${esc(m.content.split(/\n\s*\n|Correc/)[0])}" aria-label="Listen">${G.ICON.speaker}</button>` : ''}</div>`).join('') || `<div class="msg assistant empty">${chat.mode === 'ask' ? 'Ask anything about Spanish grammar, words or culture.' : 'Press Start, or just say hola.'}</div>`}</div>
+      ${chat.voice && chat.mode !== 'ask' && G.VOICE ? G.VOICE.panel() : ''}
+      <div class="chat${chat.voice && chat.mode !== 'ask' ? ' vchat' : ''}" id="chat">${chat.voice && chat.mode !== 'ask' && G.VOICE ? G.VOICE.bubbles() : chat.msgs.map(m => `<div class="msg ${m.role}">${m.role === 'assistant' ? C.md(m.content) : esc(m.content)}${m.role === 'assistant' && C.canSpeak() ? `<button class="btn icon say" data-sayc="${esc(m.content.split(/\n\s*\n|Correc/)[0])}" aria-label="Listen">${G.ICON.speaker}</button>` : ''}</div>`).join('') || `<div class="msg assistant empty">${chat.mode === 'ask' ? 'Ask anything about Spanish grammar, words or culture.' : 'Press Start, or just say hola.'}</div>`}</div>
       ${chat.fb ? `<div class="panel small" id="tfbox"><h3>Feedback on this conversation</h3>${chat.fb.html}${chat.fb.saved ? '<p class="muted">Corrections saved.</p>' : chat.fb.list && chat.fb.list.length ? '<button class="btn small primary" id="tfsave">Save the ticked corrections</button>' : ''}</div>` : ''}
       ${chat.mode !== 'ask' && chat.msgs.filter(m => m.role === 'user').length >= 2 && !chat.busy ? `<div class="row"><button class="btn small" id="tfeed">Finish and get feedback</button></div>` : ''}
-      <form class="chat-in" id="chatf"><textarea id="cin" rows="2" lang="es" placeholder="${chat.mode === 'ask' ? 'Your question…' : 'Escribe en español…'}"></textarea>${C.dict ? `<button type="button" class="btn icon" id="cmic" aria-label="Dictate">${G.ICON.mic}</button>` : ''}<button class="btn primary">${chat.msgs.length || chat.mode === 'ask' ? 'Send' : 'Start'}</button></form></section>`;
+      ${chat.voice && chat.mode !== 'ask' ? '' : `<form class="chat-in" id="chatf"><textarea id="cin" rows="2" lang="es" placeholder="${chat.mode === 'ask' ? 'Your question…' : 'Escribe en español…'}"></textarea>${C.dict ? `<button type="button" class="btn icon" id="cmic" aria-label="Dictate">${G.ICON.mic}</button>` : ''}<button class="btn primary">${chat.msgs.length || chat.mode === 'ask' ? 'Send' : 'Start'}</button></form>`}</section>`;
   }
   function tutorPrompt() {
     const cur = C.currentUnit(), lv = cur.level;
@@ -526,12 +527,34 @@
       : chat.mode === 'phone' ? `\nThis is a PHONE CALL. ${call[2]} Answer the phone as in Spain ("¿Dígame?", "Centro de salud, buenos días"). Keep turns short, as on the phone.`
       : chat.mode === 'retell' && story ? `\nThe learner has read this text from their course and will retell it in their own words:\n---\n${story.x.slice(0, 6000)}\n---\nFirst ask them to tell you what the text is about. Ask follow-up questions about what happened and why (one at a time), gently point out any important misunderstanding of the content, and finally ask for their opinion about it.`
       : '\nHave a natural, friendly conversation on topics the learner chooses.';
-    return base + scen + `\nRules: stay in character and reply in Spanish (2–4 sentences), always ending with a question to keep the conversation going. If the learner's last message had mistakes, add after a blank line: "Corrección:" then the corrected sentence(s) and a very short English explanation. If there were no mistakes, add nothing.`;
+    const voice = chat.voice ? `\nThis is a SPOKEN conversation (a voice call): reply in 1–3 short spoken sentences, with no lists, markdown, emoji or stage directions. The learner's words were written down by speech recognition, so ignore missing punctuation, capital letters and obvious mis-hearings; correct only real grammar or vocabulary mistakes.` : '';
+    return base + scen + voice + `\nRules: stay in character and reply in Spanish (${chat.voice ? '1–3' : '2–4'} sentences), always ending with a question to keep the conversation going. If the learner's last message had mistakes, add after a blank line: "Corrección:" then the corrected sentence(s) and a very short English explanation. If there were no mistakes, add nothing.`;
   }
+  // one tutor turn: builds the prompt from the conversation so far and streams the reply into a new assistant message
+  async function tutorReply(onText) {
+    const sys = tutorPrompt(), list = chat.msgs.map(m => ({ role: m.role, content: m.content }));
+    let msgs;
+    if (!list.length) msgs = [{ role: 'user', content: sys + '\n\nBegin the conversation now with a greeting and a question.' }];
+    else if (list[0].role === 'assistant') msgs = [{ role: 'user', content: sys + '\n\nBegin the conversation now with a greeting and a question.' }].concat(list);
+    else msgs = [{ role: 'user', content: sys + '\n\nLearner: ' + list[0].content }].concat(list.slice(1));
+    if (msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: '(continúa)' });
+    const live = { role: 'assistant', content: '…' }; chat.msgs.push(live);
+    try {
+      const r = await C.ai.ask(msgs, { tier: 'default', cache: false, onText: ({ text }) => { live.content = text; onText && onText(text); } });
+      live.content = r.text || live.content || '…';
+      if (chat.mode !== 'ask') { S().tutorChats = (S().tutorChats || 0) + 1; C.save(); C.checkBadges(); }
+    } catch (e) { live.content = C.ai.errText(e); live.err = true; }
+    return live;
+  }
+  A.tutor = { state: () => chat, reply: tutorReply, prompt: () => tutorPrompt() };
+  // any link marked data-voicecall opens the tutor straight in voice mode
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-voicecall]'); if (a) { chat.voice = true; if (chat.mode === 'ask') chat.mode = 'free'; } });
   binders.tutor = () => {
     if (!C.ai.available()) return;
+    const tv = $('#tvoice'); if (tv) tv.onclick = () => { if (chat.voice && G.VOICE) G.VOICE.stop(); chat.voice = !chat.voice; A.render(); };
+    if (chat.voice && chat.mode !== 'ask' && G.VOICE) G.VOICE.bind();
     const box = $('#chat'); if (box) box.scrollTop = box.scrollHeight;
-    $$('[data-mode]').forEach(b => b.onclick = () => { chat.mode = b.dataset.mode; chat.msgs = []; chat.fb = null; A.render(); });
+    $$('[data-mode]').forEach(b => b.onclick = () => { if (G.VOICE) G.VOICE.stop(); chat.mode = b.dataset.mode; chat.msgs = []; chat.fb = null; A.render(); });
     const to = $('#topt'); if (to) to.onchange = () => { chat.opt[to.dataset.k] = to.value; chat.msgs = []; chat.fb = null; A.render(); };
     const tf = $('#tfeed'); if (tf) tf.onclick = async () => {
       const said = chat.msgs.filter(m => m.role === 'user').map(m => m.content).join('\n');
@@ -549,30 +572,22 @@
       C.toast(`${r.n} correction${r.n === 1 ? '' : 's'} saved${r.cards ? `, ${r.cards} new review card${r.cards > 1 ? 's' : ''}` : ''}.`); A.render();
     };
     const sc = $('#scen'); if (sc) sc.onchange = () => { chat.scen = sc.value; chat.msgs = []; A.render(); };
-    $('#treset').onclick = () => { chat.msgs = []; chat.fb = null; A.render(); };
+    $('#treset').onclick = () => { if (G.VOICE) G.VOICE.stop(); chat.msgs = []; chat.fb = null; A.render(); };
     $$('[data-sayc]').forEach(b => b.onclick = () => C.speak(b.dataset.sayc));
     const send = async () => {
       if (chat.busy) return;
       const txt = $('#cin').value.trim();
       if (!txt && chat.msgs.length) return;
       if (txt) chat.msgs.push({ role: 'user', content: txt });
-      chat.busy = true; A.render();
-      const sys = tutorPrompt(), list = chat.msgs.map(m => ({ role: m.role, content: m.content }));
-      let msgs;
-      if (!list.length) msgs = [{ role: 'user', content: sys + '\n\nBegin the conversation now with a greeting and a question.' }];
-      else if (list[0].role === 'assistant') msgs = [{ role: 'user', content: sys + '\n\nBegin the conversation now with a greeting and a question.' }].concat(list);
-      else msgs = [{ role: 'user', content: sys + '\n\nLearner: ' + list[0].content }].concat(list.slice(1));
-      if (msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: '(continúa)' });
-      const live = { role: 'assistant', content: '…' }; chat.msgs.push(live); A.render();
-      try {
-        const r = await C.ai.ask(msgs, { tier: 'default', cache: false, onText: ({ text }) => { live.content = text; const last = $$('#chat .msg.assistant').pop(); if (last) { last.innerHTML = C.md(text); $('#chat').scrollTop = 1e9; } } });
-        live.content = r.text || '…';
-        if (chat.mode !== 'ask') { S().tutorChats = (S().tutorChats || 0) + 1; C.save(); C.checkBadges(); }
-        const sp = live.content.split(/\n\s*\n|Corrección/)[0]; if (C.S.settings.autoplay && chat.mode !== 'ask') C.speak(sp);
-      } catch (e) { live.content = C.ai.errText(e); }
+      chat.busy = true;
+      const pending = tutorReply(text => { const last = $$('#chat .msg.assistant').pop(); if (last) { last.innerHTML = C.md(text); $('#chat').scrollTop = 1e9; } });
+      A.render(); // shows the learner's message and the tutor's "…" while the reply streams in
+      const live = await pending;
+      if (!live.err) { const sp = live.content.split(/\n\s*\n|Corrección/)[0]; if (C.S.settings.autoplay && chat.mode !== 'ask') C.speak(sp); }
       chat.busy = false; A.render();
       const ci = $('#cin'); if (ci) ci.focus();
     };
+    if (!$('#chatf')) return;
     $('#chatf').onsubmit = e => { e.preventDefault(); send(); };
     $('#cin').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
     const mic = $('#cmic'); if (mic) {
@@ -720,7 +735,7 @@ grant select, insert, update on public.camino_state to authenticated;`;
   }
 
   // ---------- boot ----------
-  const quiet = () => !EX.isActive() && !(G.STUDIO && G.STUDIO.busy()) && !(G.FLASH && G.FLASH.busy());
+  const quiet = () => !EX.isActive() && !(G.STUDIO && G.STUDIO.busy()) && !(G.FLASH && G.FLASH.busy()) && !(G.VOICE && G.VOICE.busy());
   document.addEventListener('camino:caps', () => { if (quiet()) A.render(); });
   document.addEventListener('camino:synced', () => { if (quiet()) A.render(); });
   document.addEventListener('camino:sync', syncBadge);

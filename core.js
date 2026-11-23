@@ -526,6 +526,28 @@
       });
     } catch (e) { }
   };
+  // speak and resolve when the voice has finished (for the voice call: the microphone must not hear the app)
+  C.speakAsync = (text, opts = {}) => new Promise(resolve => {
+    text = String(text || '').replace(/[{}*_#>`]/g, '').replace(/\s+/g, ' ').trim();
+    if (!text) return resolve();
+    const rate = (opts.slow ? 0.75 : 1) * (C.S.settings.rate || 1);
+    let done = false, tm = null;
+    const fin = () => { if (done) return; done = true; clearTimeout(tm); resolve(); };
+    tm = setTimeout(fin, 3000 + text.length * 110 / rate); // safety net if no end event arrives
+    const useClaude = C.cap.tts && (C.S.settings.tts === 'claude' || (C.S.settings.tts === 'auto' && !C.pickVoice()));
+    if (useClaude) { try { C.cap.tts.speak(text.slice(0, 1990), { language: 'es-ES', rate: Math.min(1.5, Math.max(0.7, rate)) }).then(fin, fin); } catch (e) { fin(); } return; }
+    if (G.speechSynthesis) {
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; u.rate = rate;
+        const v = C.pickVoice(); if (v) u.voice = v;
+        u.onend = fin; u.onerror = fin;
+        speechSynthesis.speak(u);
+      } catch (e) { fin(); }
+      return;
+    }
+    fin();
+  });
   C.stopSpeak = () => { try { speechSynthesis.cancel(); } catch (e) { } try { C.cap.tts && C.cap.tts.stop(); } catch (e) { } };
 
   // ---------- speech: recognition (claude.ai dictation, or the browser's own Web Speech API) ----------

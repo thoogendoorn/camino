@@ -306,6 +306,22 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
 .model .story-text p{font-size:17.5px;margin:6px 0}
 .muted.small{font-size:14px}ul.tasks{list-style:none;padding:0}ul.tasks li{padding:8px 0;border-bottom:1px solid var(--line)}ul.tasks label{display:flex;gap:10px;align-items:flex-start}
 .panel.small{padding:10px 14px;margin:8px 0}
+.vc{text-align:center;margin:14px auto 6px;max-width:640px}
+.vc-orb{position:relative;width:112px;height:112px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:inline-grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);transition:transform .15s,background .2s}
+.vc-orb svg{width:44px;height:44px}.vc-orb:hover{transform:scale(1.04)}.vc-orb:focus-visible{outline:4px solid var(--yel);outline-offset:4px}
+.vc-orb.s-listening{background:var(--bad)}.vc-orb.s-speaking{background:var(--blue)}.vc-orb.s-thinking,.vc-orb.s-finishing{background:var(--mut);cursor:wait}.vc-orb.s-ready{background:var(--good)}
+.vc-ring{position:absolute;inset:-8px;border-radius:50%;border:3px solid currentColor;opacity:0;pointer-events:none}
+.vc-orb.s-listening .vc-ring{border-color:var(--bad);animation:vcpulse 1.4s ease-out infinite}.vc-orb.s-speaking .vc-ring{border-color:var(--blue);animation:vcpulse 1.8s ease-out infinite}
+@keyframes vcpulse{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.vc-ring{animation:none!important}}
+.vc-big{font:700 24px Barlow,sans-serif;margin:14px 0 2px}.vc-small{margin:0 0 6px}
+.vc-live{min-height:1.6em;font-size:19px;color:var(--ink);font-style:italic;margin:6px 0 10px}
+.vc-ctl{justify-content:center;gap:8px}.vc-ctl .vc-end{border-color:var(--bad);color:var(--bad)}
+.vc-opt{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:15px}.vc-opt input{width:20px;height:20px;accent-color:var(--blue)}
+.vc-help{text-align:left;margin:10px auto 0;max-width:520px}.vc-help summary{cursor:pointer;font-weight:600}.vc-help form{margin-top:8px}.vc-help input{flex:1}#vchout{font-size:18px;margin:8px 0 0}
+.vchat .msg.assistant{padding-right:14px}.vchat .msg.assistant.hide .vtext{filter:blur(6px);cursor:pointer;user-select:none}
+.vtrans{color:var(--mut);font-size:15px;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.vc-fix{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--closebg,#fff6e0);font-size:15px}.vc-fix p{margin:4px 0}
 /* flashcards */
 .fc-decks{display:block}.fc-decks>.panel{max-width:none;margin:16px 0}.fc-deck h2 small{font:500 16px Barlow,sans-serif}
 .fc-opts{display:flex;flex-wrap:wrap;gap:10px 16px;margin:12px 0}.fc-opt{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}.fc-opt select{min-height:40px}.fc-opt.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.fc-opt.chk input{width:20px;height:20px;accent-color:var(--blue)}
@@ -358,7 +374,7 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
 /* Loads the app in order. Course files are looked for in data/ first, then next to index.html,
    so the app also works if the data folder's files were uploaded without the folder. */
 (function () {
-  var files = ['verbs.js', 'data/define.js', 'data/resources.js', 'data/a1a.js', 'data/a1b.js', 'data/a2a.js', 'data/a2b.js', 'data/b1a.js', 'data/b1b.js', 'data/b2a.js', 'data/b2b.js', 'data/legacy-c.js', 'data/c1a.js', 'data/c1b.js', 'data/c1c.js', 'data/c2a.js', 'data/c2b.js', 'data/decks1.js', 'data/decks2.js', 'data/decks3.js', 'data/decks4.js', 'data/decks5.js', 'data/decks6.js', 'data/decks7.js', 'data/mock-a1.js', 'data/mock-a2.js', 'data/mock-b1.js', 'data/mock-b2.js', 'data/mock-c1.js', 'data/mock-a1b.js', 'data/mock-a2b.js', 'data/mock-b1b.js', 'data/mock-b2b.js', 'data/mock-c1b.js', 'data/practice-a1.js', 'data/practice-a2.js', 'data/practice-b1.js', 'data/practice-b2.js', 'data/practice-c1.js', 'data/practice-c1b.js', 'data/practice-c2.js', 'data/practice-extra.js', 'data/practice-a1b.js', 'data/practice-a2b.js', 'data/practice-b1b.js', 'data/practice-b2b.js', 'data/practice-c1c.js', 'data/practice-c2b.js', 'data/reader-a1.js', 'data/reader-a1b.js', 'data/reader-a1c.js', 'data/reader-a2.js', 'data/reader-a2b.js', 'data/reader-a2c.js', 'data/reader-b1.js', 'data/reader-b1b.js', 'data/reader-b2.js', 'data/reader-b2b.js', 'data/reader-c1.js', 'data/reader-c1b.js', 'data/culture1.js', 'data/culture2.js', 'data/talk-a.js', 'data/talk-b.js', 'data/talk-c.js', 'data/writing-types.js', 'data/pron.js', 'data/migrate.js', 'config.js', 'core.js', 'ex.js', 'practice.js', 'exams.js', 'grammar.js', 'reader.js', 'studio.js', 'flash.js', 'app.js'];
+  var files = ['verbs.js', 'data/define.js', 'data/resources.js', 'data/a1a.js', 'data/a1b.js', 'data/a2a.js', 'data/a2b.js', 'data/b1a.js', 'data/b1b.js', 'data/b2a.js', 'data/b2b.js', 'data/legacy-c.js', 'data/c1a.js', 'data/c1b.js', 'data/c1c.js', 'data/c2a.js', 'data/c2b.js', 'data/decks1.js', 'data/decks2.js', 'data/decks3.js', 'data/decks4.js', 'data/decks5.js', 'data/decks6.js', 'data/decks7.js', 'data/mock-a1.js', 'data/mock-a2.js', 'data/mock-b1.js', 'data/mock-b2.js', 'data/mock-c1.js', 'data/mock-a1b.js', 'data/mock-a2b.js', 'data/mock-b1b.js', 'data/mock-b2b.js', 'data/mock-c1b.js', 'data/practice-a1.js', 'data/practice-a2.js', 'data/practice-b1.js', 'data/practice-b2.js', 'data/practice-c1.js', 'data/practice-c1b.js', 'data/practice-c2.js', 'data/practice-extra.js', 'data/practice-a1b.js', 'data/practice-a2b.js', 'data/practice-b1b.js', 'data/practice-b2b.js', 'data/practice-c1c.js', 'data/practice-c2b.js', 'data/reader-a1.js', 'data/reader-a1b.js', 'data/reader-a1c.js', 'data/reader-a2.js', 'data/reader-a2b.js', 'data/reader-a2c.js', 'data/reader-b1.js', 'data/reader-b1b.js', 'data/reader-b2.js', 'data/reader-b2b.js', 'data/reader-c1.js', 'data/reader-c1b.js', 'data/culture1.js', 'data/culture2.js', 'data/talk-a.js', 'data/talk-b.js', 'data/talk-c.js', 'data/writing-types.js', 'data/pron.js', 'data/migrate.js', 'config.js', 'core.js', 'ex.js', 'practice.js', 'exams.js', 'grammar.js', 'reader.js', 'studio.js', 'flash.js', 'voice.js', 'app.js'];
   window.CAMINO_MISSING = [];
   function load(src, done, retry) {
     var s = document.createElement('script'); s.src = src;

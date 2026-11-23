@@ -20,6 +20,7 @@ A free, self-contained Spanish course for the browser: Castilian Spanish from A1
   * **Writing portfolio:** ten text types by level (postcard and message at A1–A2, email and story at B1, opinion essay and formal complaint at B2, report and argumentative essay at C1, review and article at C2), each with a checklist, useful phrases, a model text and six tasks. Drafts save themselves; finished texts are marked on the DELE writing criteria and kept with their date, word count, level and feedback; rewrites are kept as versions.
   * **Corrections feed your review and the mistake notebook:** every correction you save (yours, or the AI's) becomes a review card in My words and a point in the mistake notebook, and the page shows your three most frequent errors per 1,000 words, last 30 days against the 30 before.
   * **Exam speaking:** the DELE oral tasks from the mock exams, timed, with self-marking.
+  * **Voice call (AI, optional):** talk with the tutor out loud, hands-free: the tutor speaks, the microphone listens, a short pause ends your turn and the tutor answers. Works with every tutor mode (role-play, debate, interview, phone call, retell, free chat). Corrections appear on screen without being read out; Repeat, Slower, Subtitles on/off (for listening practice), Translate the last reply, and «¿Cómo se dice…?» for a phrase you need. On claude.ai it uses Claude's voice and dictation; elsewhere the browser's (Chrome, Edge or Safari for the microphone). Where the microphone can't switch on by itself, tap the button or press Space to answer.
   * **Tutor modes (AI, optional):** debate partner, job interview, phone call, and «explain it back» (retell a story from the Library), each ending with feedback on the criteria and corrections you can save.
 * **Native recordings (optional):** with **Native recordings** switched on in Settings, word cards and the tap-to-translate popup offer a recording by a native speaker from Lingua Libre (Wikimedia Commons, CC BY-SA) when one exists. This needs internet; without it the browser voice is used.
 * An FSRS spaced-repetition scheduler, a free-practice page (Entreno), input-hour tracking with podcast links, streaks, stats and stamps.
@@ -126,6 +127,7 @@ practice.js    new exercise types, workouts, mistake notebook
 exams.js       placement test, level exams, mock exams
 grammar.js     rule-first logic: Grammar page, rule sheet, form notes, tense explanations, what has been taught
 reader.js      library: graded reader, listening player, Living in Spain modules, My words, native recordings
+voice.js       voice call with the tutor
 flash.js       flashcards: all words, verb forms from your stages, conjugation tables
 studio.js      speak & write: daily talk, pronunciation, writing portfolio, corrections, exam speaking
 data/talk-*.js    one-minute talk topics with model answers (A1–C2)
