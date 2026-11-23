@@ -18,7 +18,7 @@
 
   const opts = () => {
     const st = S().settings;
-    st.fc = Object.assign({ wdir: 'es', wfilter: 'all', wlevel: 'course', wnew: 10, gnew: 10, gonly: false, vmode: 'type', vset: 'core', vnew: 2, vtenses: null }, st.fc || {});
+    st.fc = Object.assign({ wdir: 'es', wfilter: 'all', wlevel: 'course', wnew: 10, wmode: 'flip', gnew: 10, gmode: 'flip', gonly: false, vmode: 'type', vset: 'core', vnew: 2, vtenses: null }, st.fc || {});
     if (!Array.isArray(st.fc.vtenses) || !st.fc.vtenses.length) { const ok = V().TENSES.filter(t => C.tenseTaught(t.id)).map(t => t.id); st.fc.vtenses = ok.length ? ok.slice(0, 3) : ['pres']; }
     return st.fc;
   };
@@ -30,7 +30,7 @@
   // ---------- tense and person labels ----------
   const TENSE = id => V().TENSES.find(t => t.id === id) || (id === 'ger' ? { es: 'Gerundio', en: 'Gerund (-ando/-iendo)', level: 'A2' } : id === 'part' ? { es: 'Participio', en: 'Past participle (-ado/-ido)', level: 'A2' } : { es: id, en: id });
   const IMPERS = ['', 'tú', 'usted', 'nosotros', 'vosotros', 'ustedes'];
-  const persOf = (t, p) => p == null ? '' : /^imp/.test(t) ? IMPERS[p] : V().PERS[p];
+  const persOf = (t, p) => p == null ? '' : /^imp(neg)?$/.test(t) ? IMPERS[p] : V().PERS[p];
   const tenseUnit = t => { const T = G.GRAM && G.GRAM.teach && G.GRAM.teach(); return T && T[t]; };
   const taughtNote = t => {
     if (t === 'ger' || t === 'part') return '';
@@ -82,7 +82,28 @@
         <p class="fc-src">${esc(srcName(x))}</p>`;
     },
     answer(id, dir) { const x = C.ITEMS[id]; return dir === 'en' ? x.it[0] : x.it[1]; },
-    speakText(id) { return C.ITEMS[id].it[0]; }
+    label(id) { const x = C.ITEMS[id]; return `<b lang="es">${esc(x.it[0])}</b> = ${esc(x.it[1])}`; },
+    speakText(id) { return C.ITEMS[id].it[0]; },
+    quiz(id, dir) {
+      const x = C.ITEMS[id], [es, en] = x.it, mine = enParts(en);
+      if (dir === 'en') {
+        const d = pickDistinct(nearWords(id), w => C.norm(C.ITEMS[w].it[0]), [es], 3, w => C.norm(C.ITEMS[w].it[1]) !== C.norm(en));
+        return { ask: WORD.front(id, 'en'), typeLabel: 'Type the Spanish', lang: 'es',
+          choices: shuffle([{ t: es, ok: true }].concat(d.map(w => ({ t: C.ITEMS[w].it[0] })))),
+          check: v => { const r = C.check(v, C.expand(es)); return r.ok ? { g: r.close ? 2 : 3, msg: r.close ? r.note : '' } : { g: 1 }; } };
+      }
+      const d = pickDistinct(nearWords(id), w => C.norm(C.ITEMS[w].it[1]), [en], 3, w => !enParts(C.ITEMS[w].it[1]).some(p => mine.includes(p)));
+      return { ask: `<p class="fc-k">What does it mean?</p><p class="fc-big" lang="es">${esc(es)}</p>${say(es)}`, typeLabel: 'Type the meaning in English', lang: 'en',
+        choices: shuffle([{ t: en, ok: true }].concat(d.map(w => ({ t: C.ITEMS[w].it[1] })))),
+        check: v => {
+          const a = C.norm(v).replace(/^(to|a|an|the) /, '');
+          if (!a) return { g: 1 };
+          if (mine.includes(a)) return { g: 3 };
+          if (mine.some(p => p.length >= 5 && C.lev(a, p) <= 1)) return { g: 2, msg: 'Almost: mind the spelling.' };
+          if (a.length >= 3 && mine.some(p => (' ' + p + ' ').includes(' ' + a + ' '))) return { g: 2, msg: 'Part of it: the full meaning is above.' };
+          return { g: 1, msg: 'If your answer means the same, choose Good below.' };
+        } };
+    }
   };
 
   // =====================================================================
@@ -173,8 +194,24 @@
         <p class="fc-src">Stage ${fi.unit.n + 1} · ${esc(fi.unit.title)}</p>`;
     },
     answer(id) { const fi = FORMINFO[id]; return fi.an.map(a => a.inf).filter((v, i, x) => x.indexOf(v) === i).join(' / '); },
-    speakText(id) { return FORMINFO[id].form; }
+    label(id) { const fi = FORMINFO[id]; return `<b lang="es">${esc(fi.form)}</b> = ${esc(anLabel(fi.an[0]))}`; },
+    speakText(id) { return FORMINFO[id].form; },
+    quiz(id, dir, kind) {
+      const fi = FORMINFO[id], right = fi.an[0], infs = fi.an.map(a => a.inf).filter((v, i, x) => x.indexOf(v) === i);
+      const ask = FORM.front(id);
+      if (kind === 'type') return { ask: ask.replace('Which verb, which form?', 'Which verb is this a form of?'), typeLabel: 'Type the infinitive (e.g. leer)', lang: 'es',
+        check: v => { const a = C.norm(v); if (infs.includes(a)) return { g: 3 }; if (infs.some(i => C.deacc(i) === C.deacc(a))) return { g: 2, msg: 'Mind the accent.' }; return { g: 1 }; } };
+      // options: the right reading + other forms of the same verb (same tense first), then other verbs
+      const own = new Set(fi.an.map(a => a.inf + a.t + a.p)), cands = [];
+      const ts = [right.t].concat(SIMPLE.filter(t => t !== right.t));
+      ts.forEach(t => { if (t === 'ger') return; forms(right.inf, t).forEach((f, p) => { if (f && C.norm(f).replace(/^no /, '') !== C.norm(fi.form) && !own.has(right.inf + t + p)) cands.push({ inf: right.inf, t, p }); }); });
+      const sameT = shuffle(cands.filter(c => c.t === right.t)).slice(0, 2), other = shuffle(cands.filter(c => c.t !== right.t));
+      let d = sameT.concat(other).slice(0, 3);
+      if (d.length < 3) { const pool = shuffle(formPool(null)).filter(k => k !== id && FORMINFO[k]); for (const k of pool) { const a = FORMINFO[k].an[0]; if (!own.has(a.inf + a.t + a.p) && !d.some(x => anLabel(x) === anLabel(a))) d.push(a); if (d.length >= 3) break; } }
+      return { ask, choices: shuffle([{ t: anLabel(right), ok: true }].concat(d.map(a => ({ t: anLabel(a) })))) };
+    }
   };
+  function anLabel(a) { return a.inf + ' · ' + TENSE(a.t).es.toLowerCase() + (a.p != null ? ' · ' + persOf(a.t, a.p) : ''); }
 
   // =====================================================================
   // 3. CONJUGATION (production)
@@ -199,8 +236,27 @@
       return `<p class="fc-big ans" lang="es">${esc(forms(inf, t)[p])}</p>${say(forms(inf, t)[p])}${tableHtml(inf, t, p)}${C.tenseTaught(t) ? '' : `<p class="fc-meta">This tense isn't in your stages yet: <a href="#grammar">how it works</a>.</p>`}`;
     },
     answer(id) { const { inf, t, p } = parseC(id); return forms(inf, t)[p]; },
-    speakText(id) { return CONJD.answer(id); }
+    label(id) { const { inf, t, p } = parseC(id); return `${esc(inf)} · ${esc(TENSE(t).es.toLowerCase())} · ${esc(persOf(t, p))} = <b lang="es">${esc(forms(inf, t)[p])}</b>`; },
+    speakText(id) { return CONJD.answer(id); },
+    quiz(id) {
+      const { inf, t, p } = parseC(id), ans = forms(inf, t)[p], key = x => C.norm(x);
+      const cands = forms(inf, t).filter((f, q) => f && q !== p).concat(SIMPLE.filter(x => x !== t).map(x => forms(inf, x)[p]).filter(Boolean));
+      const d = pickDistinct(shuffle(cands.slice(0, 5)).concat(shuffle(cands.slice(5))), key, [ans], 3);
+      return { ask: CONJD.front(id), typeLabel: 'Type the form', lang: 'es',
+        choices: shuffle([{ t: ans, ok: true }].concat(d.map(f => ({ t: f })))),
+        check: v => { const a = C.norm(v), b = C.norm(ans); if (a === b) return { g: 3 }; if (a && C.deacc(a) === C.deacc(b)) return { g: 2, msg: 'Almost: mind the accent.' }; return { g: 1 }; } };
+    }
   };
+
+  // =====================================================================
+  // quiz helpers: distractors that are plausible, never a second right answer
+  // =====================================================================
+  const MODES = [['flip', 'Flip the card'], ['mc', 'Quiz: multiple choice'], ['type', 'Quiz: type the answer'], ['mix', 'Quiz: mixed (choice first, typing later)']];
+  const MODEKEY = { words: 'wmode', forms: 'gmode', conj: 'vmode' };
+  const wclass = id => isVerbWord(id) ? 'v' : C.genderOf(C.ITEMS[id].it[0]) ? 'n' : 'o';
+  function enParts(en) { return String(en || '').replace(/\([^)]*\)/g, ' ').split(/[,;\/]| or /).map(p => C.norm(p).replace(/^(to|a|an|the) /, '').trim()).filter(Boolean); }
+  function nearWords(id) { const list = allWords(), i = Math.max(0, list.indexOf(id)), cls = wclass(id); return shuffle(list.slice(Math.max(0, i - 300), i + 300)).filter(x => x !== id && wclass(x) === cls); }
+  function pickDistinct(cands, key, avoid, n, ok = () => true) { const seen = new Set(avoid.map(a => C.norm(a))), out = []; for (const c of cands) { const k = key(c); if (!k || seen.has(k) || !ok(c)) continue; seen.add(k); out.push(c); if (out.length >= n) break; } return out; }
 
   // =====================================================================
   // shared bits
@@ -238,33 +294,38 @@
         <div class="fc-opts">${sel('fwdir', o.wdir, [['es', 'Spanish → English'], ['en', 'English → Spanish'], ['mix', 'Mixed']], 'Direction')}
           ${sel('fwfilter', o.wfilter, [['all', 'All words'], ['verbs', 'Only verbs']], 'Words')}
           ${sel('fwlevel', o.wlevel, [['course', 'Course order (recommended)']].concat(C.LEVELS.map(l => [l.id, l.id + ' · ' + l.name + (C.lvIdx(l.id) > C.lvIdx(lv) ? ' (ahead)' : '')])), 'Order')}
-          ${sel('fwnew', o.wnew, [[0, 'No new cards'], [5, '5 new'], [10, '10 new'], [20, '20 new'], [30, '30 new']], 'New per session')}</div>
+          ${sel('fwnew', o.wnew, [[0, 'No new cards'], [5, '5 new'], [10, '10 new'], [20, '20 new'], [30, '30 new']], 'New per session')}
+          ${sel('fwmode', o.wmode, MODES, 'Answer by')}</div>
         <p class="muted small">${dw} due. New words left today: ${newLeft} of your daily target (change it in <a href="#prefs">Settings</a>). These are the same cards as in your stages and decks.</p>
-        <div class="row wrap"><button class="btn primary" data-fcgo="words">${dw ? `Study ${dw > 100 ? 100 : dw} due` + (o.wnew ? ` + ${o.wnew} new` : '') : o.wnew ? `Learn ${o.wnew} new words` : 'Nothing due'}</button>${w.started ? '<button class="btn" data-fcweak="words">20 weakest</button>' : ''}</div></div>
+        <div class="row wrap"><button class="btn primary" data-fcgo="words">${dw ? `Study ${dw > 100 ? 100 : dw} due` + (o.wnew ? ` + ${o.wnew} new` : '') : o.wnew ? `Learn ${o.wnew} new words` : 'Nothing due'}</button>${w.started ? '<button class="btn" data-fcweak="words">20 weakest</button>' : ''}${quizBtn('words', w.started)}</div></div>
 
       <div class="panel fc-deck"><h2>Formas de tus etapas <small class="muted">verb forms you will meet</small></h2>
         <p>The conjugated forms used in the texts of the stages you have reached and the next one: <b>${f.total}</b> forms, ${f.started} started, <b>${f.known}</b> known long-term. You see each form in its sentence and learn which verb and which tense it is, even before the grammar stage.</p>
         ${bar(f.known, f.started, f.total)}
         <div class="fc-opts">${sel('fgnew', o.gnew, [[0, 'No new cards'], [5, '5 new'], [10, '10 new'], [20, '20 new']], 'New per session')}
+          ${sel('fgmode', o.gmode, MODES, 'Answer by')}
           <label class="fc-opt chk"><input type="checkbox" id="fgonly" ${o.gonly ? 'checked' : ''}> <span>Only forms of tenses I haven't been taught yet</span></label></div>
-        <div class="row wrap"><button class="btn primary" data-fcgo="forms">${df ? `Study ${df} due` + (o.gnew ? ` + ${o.gnew} new` : '') : o.gnew && f.fresh ? `Learn ${Math.min(o.gnew, f.fresh)} new forms` : 'Nothing due'}</button></div></div>
+        <div class="row wrap"><button class="btn primary" data-fcgo="forms">${df ? `Study ${df} due` + (o.gnew ? ` + ${o.gnew} new` : '') : o.gnew && f.fresh ? `Learn ${Math.min(o.gnew, f.fresh)} new forms` : 'Nothing due'}</button>${quizBtn('forms', f.started)}</div></div>
 
       <div class="panel fc-deck"><h2>Conjugación <small class="muted">verb + person → form</small></h2>
         <p>One table at a time: you first see the whole table, then recall each person. ${c.total} cards in the tenses and verbs you chose, ${c.started} started, <b>${c.known}</b> known long-term.</p>
         ${bar(c.known, c.started, c.total)}
         <div class="chips" id="fvt">${V().TENSES.map(t => { const ok = C.tenseTaught(t.id); return `<label class="chip ${ok ? '' : 'later'}" title="${ok ? 'You have met this tense' : 'Not in your stages yet: the cards show the table first'}"><input type="checkbox" value="${t.id}" ${o.vtenses.includes(t.id) ? 'checked' : ''}> ${esc(t.es)} <small>${ok ? '✓' : t.level}</small></label>`; }).join('')}</div>
         <div class="fc-opts">${sel('fvset', o.vset, [['core', 'Top 40 verbs'], ['irr', 'Irregular verbs'], ['all', 'All ' + V().VERBS.length + ' verbs']], 'Verbs')}
-          ${sel('fvmode', o.vmode, [['type', 'Type the form'], ['flip', 'Flip the card']], 'Answer by')}
+          ${sel('fvmode', o.vmode, MODES, 'Answer by')}
           ${sel('fvnew', o.vnew, [[0, 'No new tables'], [1, '1 new table'], [2, '2 new tables'], [3, '3 new tables'], [5, '5 new tables']], 'New per session')}</div>
-        <div class="row wrap"><button class="btn primary" data-fcgo="conj">${dc ? `Study ${dc} due` + (o.vnew ? ` + ${o.vnew} new table${o.vnew > 1 ? 's' : ''}` : '') : o.vnew ? `Learn ${o.vnew} new table${o.vnew > 1 ? 's' : ''}` : 'Nothing due'}</button></div>
+        <div class="row wrap"><button class="btn primary" data-fcgo="conj">${dc ? `Study ${dc} due` + (o.vnew ? ` + ${o.vnew} new table${o.vnew > 1 ? 's' : ''}` : '') : o.vnew ? `Learn ${o.vnew} new table${o.vnew > 1 ? 's' : ''}` : 'Nothing due'}</button>${quizBtn('conj', c.started)}</div>
         ${tenseProgress(o)}</div>
     </div></section>
     <section class="band"><h2>How to use them</h2><ul class="fc-how">
       <li><b>Flip, then be honest.</b> Say or type the answer before you turn the card. <b>Again</b> = you didn't know it (it comes back in this session), <b>Hard</b> = slow or almost, <b>Good</b> = you knew it, <b>Easy</b> = instantly.</li>
-      <li><b>Keys:</b> space or Enter turns the card; 1–4 grade it; P plays the audio.</li>
+      <li><b>Or let it quiz you.</b> Set <i>Answer by</i> to multiple choice, typing, or mixed (choice while a card is young, typing once you know it better). The app checks your answer and suggests the grade; press Enter to accept it or pick another, for example when your typed answer is a correct synonym. New cards are shown once to study before they are asked.</li>
+      <li><b>Quiz me</b> tests 20 cards you have already studied, at random, and gives you a score and a list of what to look at again.</li>
+      <li><b>Keys:</b> space or Enter turns the card; 1–4 choose an option or grade; P plays the audio.</li>
       <li><b>Early on,</b> do <i>Formas de tus etapas</i> before each new stage: the forms in its texts stop being a surprise.</li>
       <li><b>Every day,</b> clear what's due first, then add new cards. The words here are the same cards as in your stages and decks, so they also show up in Repaso.</li></ul></section>`;
   };
+  const quizBtn = (deck, n) => `<button class="btn" data-fcquiz="${deck}" ${n >= 4 ? '' : 'disabled title="Study at least 4 cards first"'}>Quiz me${n >= 4 ? ` on ${Math.min(20, n)}` : ''}</button>`;
   const tenseProgress = o => {
     const rows = o.vtenses.map(t => { const ids = []; conjVerbs(o.vset).forEach(v => paradigm(v, t).forEach(id => ids.push(id))); const k = counts(ids); return `<div class="lvrow fc-tr"><b>${esc(TENSE(t).es)}</b><span></span>${bar(k.known, k.started, k.total)}<small>${k.known}/${k.total}</small></div>`; });
     return rows.length ? `<div class="levels fc-tp">${rows.join('')}</div>` : '';
@@ -273,7 +334,8 @@
   F.bind = () => {
     const o = opts(), save = () => { C.save(); };
     const on = (id, k, num) => { const el = $('#' + id); if (el) el.onchange = () => { o[k] = num ? +el.value : el.value; save(); A().render(); }; };
-    on('fwdir', 'wdir'); on('fwfilter', 'wfilter'); on('fwlevel', 'wlevel'); on('fwnew', 'wnew', 1); on('fgnew', 'gnew', 1); on('fvset', 'vset'); on('fvmode', 'vmode'); on('fvnew', 'vnew', 1);
+    on('fwdir', 'wdir'); on('fwfilter', 'wfilter'); on('fwlevel', 'wlevel'); on('fwnew', 'wnew', 1); on('fgnew', 'gnew', 1); on('fvset', 'vset'); on('fvmode', 'vmode'); on('fvnew', 'vnew', 1); on('fwmode', 'wmode'); on('fgmode', 'gmode');
+    $$('[data-fcquiz]').forEach(b => b.onclick = () => F.quiz(b.dataset.fcquiz));
     const go = $('#fgonly'); if (go) go.onchange = () => { o.gonly = go.checked; save(); A().render(); };
     $$('#fvt input').forEach(i => i.onchange = () => { const t = $$('#fvt input:checked').map(x => x.value); if (!t.length) { i.checked = true; C.toast('Keep at least one tense.'); return; } o.vtenses = V().TENSES.map(x => x.id).filter(x => t.includes(x)); save(); A().render(); });
     $$('[data-fcgo]').forEach(b => b.onclick = () => F.start(b.dataset.fcgo));
@@ -324,60 +386,88 @@
   let pendingStart = null;
   F.afterRender = () => { if (pendingStart) { const f = pendingStart; pendingStart = null; f(); } };
 
-  const run = (deck, items, title) => {
-    const o = opts();
-    session = { deck, title, q: items.slice(), i: 0, seen: 0, fresh: 0, again: 0, ok: 0, tries: {}, startNew: items.filter(x => typeof x === 'string' && !card(x)).length, flipped: false, typed: null };
+  const run = (deck, items, title, force) => {
+    session = { deck, title, force: force || null, q: items.slice(), i: 0, seen: 0, fresh: 0, again: 0, ok: 0, tries: {}, studied: {}, scored: {}, qn: 0, qok: 0, missed: [], flipped: false, typed: null };
     window.scrollTo(0, 0);
     show();
   };
   const dirFor = id => { const d = opts().wdir; return d === 'mix' ? (parseInt(id.slice(-3), 36) % 2 ? 'en' : 'es') : d; };
-  const typing = () => session.deck === 'conj' && opts().vmode === 'type';
+  // flip, mc or type for this card; "mixed" asks multiple choice while a card is young and typing once it is stronger
+  const modeFor = it => {
+    let m = session.force || opts()[MODEKEY[session.deck]] || 'flip';
+    if (m === 'mix') { const c = card(it); m = !c || c.s < 4 ? 'mc' : 'type'; }
+    return m;
+  };
 
   function show() {
     const main = $('#main'), s = session; if (!s) return;
     if (s.i >= s.q.length) return finish();
     const it = s.q[s.i];
-    const prog = `<div class="fc-top"><button class="btn small ghost" id="fcx">✕ Stop</button><span class="fc-t">${esc(s.title)}</span><span class="fc-n">${s.i + 1} / ${s.q.length}</span></div><div class="fc-prog"><i style="width:${100 * s.i / s.q.length}%"></i></div>`;
+    const score = s.qn ? `<span class="fc-score" title="Quiz answers right the first time">✓ ${s.qok}/${s.qn}</span>` : '';
+    const prog = `<div class="fc-top"><button class="btn small ghost" id="fcx">✕ Stop</button><span class="fc-t">${esc(s.title)}</span>${score}<span class="fc-n">${s.i + 1} / ${s.q.length}</span></div><div class="fc-prog"><i style="width:${100 * s.i / s.q.length}%"></i></div>`;
     if (it && it.intro) {
       const T = TENSE(it.t);
       main.innerHTML = `<section class="band fc-run">${prog}<div class="fc-card intro"><p class="fc-k">New table · ${esc(T.es)} <small class="muted">${esc(T.en)}</small></p><p class="fc-big" lang="es">${esc(it.v)}</p><p class="fc-hint">${esc(verbEn(it.v))}</p>${tableHtml(it.v, it.t, -1)}${say(forms(it.v, it.t).filter(Boolean).join(', '), 'table')}
         ${C.tenseTaught(it.t) ? '' : `<p class="fc-meta">You haven't met this tense in your stages yet. <a href="#grammar">How it works</a>.</p>`}<p class="muted">Read the table out loud once. The next cards ask for each person.</p></div>
         <div class="row fc-actions"><button class="btn primary" id="fcnext">Got it, test me</button></div></section>`;
-      $('#fcnext').onclick = () => { s.i++; show(); };
+      $('#fcnext').onclick = () => { paradigm(it.v, it.t).forEach(id => s.studied[id] = 1); s.i++; show(); };
       $('#fcx').onclick = finish; bindSay(main); $('#fcnext').focus();
       return;
     }
-    const D = DECKS[s.deck], dir = s.deck === 'words' ? dirFor(it) : null, isNew = !card(it);
-    s.flipped = false; s.typed = null;
+    const D = DECKS[s.deck], dir = s.deck === 'words' ? dirFor(it) : null, isNew = !card(it); let mode = modeFor(it);
+    s.flipped = false; s.typed = null; s.mode = mode; s.answered = false;
+    // a card you have never seen is shown once to study before the quiz asks it
+    if (mode !== 'flip' && isNew && !s.studied[it]) {
+      main.innerHTML = `<section class="band fc-run">${prog}<div class="fc-card study"><span class="fc-new">new</span><p class="fc-k">Study this card · the quiz asks it in a moment</p><div class="fc-front">${D.front(it, s.deck === 'words' ? 'es' : dir)}</div><div class="fc-back">${D.back(it, s.deck === 'words' ? 'es' : dir)}</div></div>
+        <div class="row fc-actions"><button class="btn primary" id="fcstudy">Got it <small>(Enter)</small></button></div></section>`;
+      bindSay(main); $('#fcx').onclick = finish;
+      const b = $('#fcstudy'); b.focus();
+      b.onclick = () => { s.studied[it] = 1; s.q.splice(Math.min(s.q.length, s.i + 3), 0, it); s.q.splice(s.i, 1); show(); };
+      if (S().settings.autoplay && s.deck !== 'forms') C.speak(D.speakText(it));
+      return;
+    }
+    let Q = mode === 'flip' ? null : D.quiz(it, dir, mode);
+    if (Q && mode === 'mc' && !(Q.choices && Q.choices.length >= 2)) { mode = 'type'; s.mode = 'type'; Q = D.quiz(it, dir, 'type'); }
     main.innerHTML = `<section class="band fc-run">${prog}
-      <div class="fc-card" id="fccard" tabindex="0" role="button" aria-label="Card: press space to turn">${isNew ? '<span class="fc-new">new</span>' : ''}<div class="fc-front">${D.front(it, dir)}</div><div class="fc-back" id="fcback" hidden></div></div>
-      ${typing() ? `<form class="row fc-type" id="fctype"><input id="fcin" lang="es" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the form" aria-label="Your answer"><button class="btn primary">Check</button></form>` : ''}
-      <div class="row fc-actions" id="fcact">${typing() ? '' : '<button class="btn primary" id="fcflip">Show answer <small>(space)</small></button>'}</div></section>`;
+      <div class="fc-card ${mode !== 'flip' ? 'quiz' : ''}" id="fccard" tabindex="0" ${mode === 'flip' ? 'role="button" aria-label="Card: press space to turn"' : ''}>${isNew && !s.studied[it] ? '<span class="fc-new">new</span>' : ''}<div class="fc-front">${Q ? Q.ask : D.front(it, dir)}</div><div class="fc-back" id="fcback" hidden></div></div>
+      ${mode === 'type' ? `<form class="row fc-type" id="fctype"><input id="fcin" lang="${Q.lang || 'es'}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(Q.typeLabel)}" aria-label="${esc(Q.typeLabel)}"><button class="btn primary">Check</button></form><p class="muted small fc-skip"><button class="btn small ghost" id="fcdunno" type="button">I don't know</button></p>` : ''}
+      ${mode === 'mc' ? `<div class="fc-mc" id="fcmc">${Q.choices.map((c, i) => `<button class="btn fc-ch" data-ch="${i}" type="button"><span class="fc-chn">${i + 1}</span><span ${Q.lang ? `lang="${Q.lang}"` : ''}>${esc(c.t)}</span></button>`).join('')}</div>` : ''}
+      <div class="row fc-actions" id="fcact">${mode === 'flip' ? '<button class="btn primary" id="fcflip">Show answer <small>(space)</small></button>' : ''}</div></section>`;
     $('#fcx').onclick = finish;
     bindSay(main);
-    const flip = (suggest) => {
+    const record = ok => { s.answered = true; if (!s.scored[it]) { s.scored[it] = 1; s.qn++; if (ok) s.qok++; else s.missed.push(it); } };
+    const flip = suggest => {
       if (s.flipped) return; s.flipped = true;
-      const back = $('#fcback'); back.innerHTML = (s.typed ? s.typed : '') + D.back(it, dir); back.hidden = false; bindSay(back);
+      const back = $('#fcback'); back.innerHTML = (s.typed || '') + D.back(it, dir); back.hidden = false; bindSay(back);
       $$('a[data-verb]', back).forEach(a => a.onclick = () => { if (G.App.showVerb) G.App.showVerb(a.dataset.verb); });
       const pv = C.preview(it), L = ['Again', 'Hard', 'Good', 'Easy'];
-      $('#fcact').innerHTML = L.map((l, g) => `<button class="btn fc-g g${g + 1} ${suggest === g + 1 ? 'sug' : ''}" data-g="${g + 1}"><b>${l}</b><small>${C.fmtIvl(pv[g])}</small></button>`).join('');
+      $('#fcact').innerHTML = (suggest ? '<p class="fc-sug muted small">Suggested grade is marked: press Enter to accept, or pick another.</p>' : '') + L.map((l, g) => `<button class="btn fc-g g${g + 1} ${suggest === g + 1 ? 'sug' : ''}" data-g="${g + 1}"><b>${l}</b><small>${C.fmtIvl(pv[g])}</small></button>`).join('');
       $$('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
       if (S().settings.autoplay && s.deck !== 'forms' && dir !== 'es') C.speak(D.speakText(it));
       const sb = suggest ? $(`[data-g="${suggest}"]`) : $('[data-g="3"]'); if (sb) sb.focus();
     };
     s.flip = flip;
-    if (typing()) {
+    if (mode === 'type') {
       const inp = $('#fcin'); inp.focus();
-      $('#fctype').onsubmit = e => {
-        e.preventDefault(); if (s.flipped) return;
-        const ans = D.answer(it), got = inp.value.trim();
-        const strip = x => C.norm(x).replace(/^no /, 'no ');
-        let g, msg;
-        if (strip(got) === strip(ans)) { g = 3; msg = '<p class="fc-res ok">✓ Correct</p>'; }
-        else if (got && C.deacc(strip(got)) === C.deacc(strip(ans))) { g = 2; msg = `<p class="fc-res half">Almost: mind the accent. You wrote <b lang="es">${esc(got)}</b>.</p>`; }
-        else { g = 1; msg = `<p class="fc-res bad">${got ? `You wrote <b lang="es">${esc(got)}</b>.` : 'No answer.'}</p>`; }
-        s.typed = msg; inp.disabled = true; flip(g);
+      const submit = val => {
+        if (s.flipped) return;
+        const r = val ? Q.check(val) : { g: 1 }, ok = r.g >= 2;
+        s.typed = `<p class="fc-res ${r.g === 3 ? 'ok' : r.g === 2 ? 'half' : 'bad'}">${r.g === 3 ? '✓ Correct' : r.g === 2 ? '≈ Nearly' : val ? '✗ Not quite' : '✗ No answer'}${val ? ` · you wrote <b ${Q.lang ? `lang="${Q.lang}"` : ''}>${esc(val)}</b>` : ''}${r.msg ? ` <span class="muted">${esc(r.msg)}</span>` : ''}</p>`;
+        inp.disabled = true; const sk = $('#fcdunno'); if (sk) sk.disabled = true; record(ok); flip(r.g);
       };
+      $('#fctype').onsubmit = e => { e.preventDefault(); submit(inp.value.trim()); };
+      $('#fcdunno').onclick = () => submit('');
+    } else if (mode === 'mc') {
+      const choose = i => {
+        if (s.answered) return;
+        const c = Q.choices[i]; if (!c) return;
+        $$('.fc-ch').forEach((b, j) => { b.disabled = true; if (Q.choices[j].ok) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+        s.typed = `<p class="fc-res ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓ Correct' : '✗ Not this one: the right answer is marked'}</p>`;
+        record(!!c.ok); flip(c.ok ? 3 : 1);
+      };
+      s.choose = choose;
+      $$('.fc-ch').forEach(b => b.onclick = () => choose(+b.dataset.ch));
+      const first = $('.fc-ch'); if (first) first.focus();
     } else {
       $('#fcflip').onclick = () => flip();
       $('#fccard').onclick = e => { if (e.target.closest('button,a')) return; flip(); };
@@ -398,23 +488,33 @@
   function finish() {
     const s = session; if (!s) return;
     session = null;
-    const main = $('#main'), total = s.ok + s.again;
-    main.innerHTML = `<section class="band fc-run"><h1>${s.seen ? '¡Bien hecho!' : 'Session stopped'}</h1>
-      ${s.seen ? `<div class="kpis"><div><b>${s.seen}</b><span>cards turned</span></div><div><b>${s.fresh}</b><span>new cards learned</span></div><div><b>${total ? Math.round(100 * s.ok / total) : 0}%</b><span>known first time or later</span></div></div>
+    const main = $('#main'), total = s.ok + s.again, D = DECKS[s.deck];
+    const pct = s.qn ? Math.round(100 * s.qok / s.qn) : 0;
+    main.innerHTML = `<section class="band fc-run"><h1>${!s.seen ? 'Session stopped' : s.qn ? (pct >= 90 ? '¡Excelente!' : pct >= 70 ? '¡Bien hecho!' : 'Good practice') : '¡Bien hecho!'}</h1>
+      ${s.seen ? `<div class="kpis">${s.qn ? `<div><b>${s.qok}/${s.qn}</b><span>quiz score · ${pct}% right first time</span></div>` : ''}<div><b>${s.seen}</b><span>cards answered</span></div><div><b>${s.fresh}</b><span>new cards learned</span></div>${s.qn ? '' : `<div><b>${total ? Math.round(100 * s.ok / total) : 0}%</b><span>known</span></div>`}</div>
+      ${s.missed.length ? `<h2>To look at again</h2><ul class="fc-missed">${s.missed.slice(0, 20).map(id => `<li>${D.label(id)}</li>`).join('')}</ul>` : ''}
       <p class="muted">Cards you marked <i>Again</i> come back in about 10 minutes; the rest are scheduled for just before you would forget them.</p>` : ''}
-      <div class="row wrap"><button class="btn primary" id="fcmore">Another round</button><a class="btn" href="#cards" id="fcback2">Back to flashcards</a><a class="btn ghost" href="#today">Today</a></div></section>`;
-    $('#fcmore').onclick = () => F.start(s.deck === 'forms' && /stage/.test(s.title) ? 'forms' : s.deck);
+      <div class="row wrap"><button class="btn primary" id="fcmore">${s.force ? 'Another quiz' : 'Another round'}</button><a class="btn" href="#cards" id="fcback2">Back to flashcards</a><a class="btn ghost" href="#today">Today</a></div></section>`;
+    $('#fcmore').onclick = () => s.force ? F.quiz(s.deck) : F.start(s.deck);
     $('#fcback2').onclick = e => { e.preventDefault(); A().render(); };
     C.checkBadges && C.checkBadges();
   }
+  // a quiz on cards you have already studied: 20 at random, scored, and still updating their schedule
+  F.quiz = deck => {
+    const o = opts(), m = o[MODEKEY[deck]];
+    let ids = deck === 'words' ? wordPool(o).filter(card) : deck === 'forms' ? formPool(o).filter(card) : conjPool(o).filter(card);
+    if (ids.length < 4) { C.toast('Study a few cards first: the quiz only asks cards you have learned.'); return; }
+    run(deck, shuffle(ids).slice(0, 20), 'Quiz · ' + ({ words: 'Palabras', forms: 'Formas de tus etapas', conj: 'Conjugación' })[deck], m === 'flip' ? 'mc' : m);
+  };
   document.addEventListener('keydown', e => {
     const s = session; if (!s || !F.busy()) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !(e.target.disabled)) return;
     const it = s.q[s.i];
     if (it && it.intro) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('#fcnext') && $('#fcnext').click(); } return; }
-    if (!s.flipped) { if ((e.key === ' ' || e.key === 'Enter') && !typing()) { e.preventDefault(); s.flip(); } }
+    if ($('#fcstudy')) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $('#fcstudy').click(); } return; }
+    if (s.mode === 'mc' && !s.answered) { if (/^[1-9]$/.test(e.key)) { e.preventDefault(); s.choose(+e.key - 1); } return; }
+    if (!s.flipped) { if ((e.key === ' ' || e.key === 'Enter') && s.mode === 'flip') { e.preventDefault(); s.flip(); } }
     else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); grade(+e.key); }
-    else if ((e.key === ' ' || e.key === 'Enter') && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.g) { /* the focused grade button handles it */ }
     if ((e.key === 'p' || e.key === 'P') && DECKS[s.deck] && it && !it.intro) C.speak(DECKS[s.deck].speakText(it));
   });
 
@@ -425,5 +525,6 @@
     return `<p class="note fc-today">🃏 <b>Flashcards:</b> ${due ? `<b>${due}</b> due (${dw} words${df + dc ? `, ${df + dc} verb forms` : ''})` : 'nothing due'} · ${C.fmtN(w.known)} of ${C.fmtN(w.total)} words known long-term · <a href="#cards">Open flashcards</a></p>`;
   };
   // for tests
+  F._deck = k => DECKS[k];
   F._ = { allWords, wordPool, formPool, unitForms, FORMINFO, conjPool, paradigm, isVerbWord, dueWords, dueForms, dueConj, run, sess: () => session };
 })(window);
