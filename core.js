@@ -526,6 +526,15 @@
       });
     } catch (e) { }
   };
+  // ---------- quiet mode: no listening exercises and no automatic audio for a while (public transport, a library…) ----------
+  // kept on this device only (not synced): it is about where you are right now
+  const QKEY = 'camino-quiet';
+  C.quietUntil = () => { try { return +localStorage.getItem(QKEY) || 0; } catch (e) { return C._quiet || 0; } };
+  C.quiet = () => C.quietUntil() > Date.now();
+  C.quietLeft = () => Math.max(0, Math.ceil((C.quietUntil() - Date.now()) / 60e3));
+  C.setQuiet = min => { const t = min ? Date.now() + min * 60e3 : 0; C._quiet = t; try { t ? localStorage.setItem(QKEY, String(t)) : localStorage.removeItem(QKEY); } catch (e) { } if (t) C.stopSpeak(); G.dispatchEvent(new CustomEvent('camino-quiet')); };
+  C.canListen = () => C.canSpeak() && !C.quiet();     // may an exercise rely on hearing audio?
+  C.autoAudio = () => !!C.S.settings.autoplay && !C.quiet(); // may audio start by itself?
   // speak and resolve when the voice has finished (for the voice call: the microphone must not hear the app)
   C.speakAsync = (text, opts = {}) => new Promise(resolve => {
     text = String(text || '').replace(/[{}*_#>`]/g, '').replace(/\s+/g, ' ').trim();

@@ -423,7 +423,7 @@
       bindSay(main); $('#fcx').onclick = finish;
       const b = $('#fcstudy'); b.focus();
       b.onclick = () => { s.studied[it] = 1; s.q.splice(Math.min(s.q.length, s.i + 3), 0, it); s.q.splice(s.i, 1); show(); };
-      if (S().settings.autoplay && s.deck !== 'forms') C.speak(D.speakText(it));
+      if (C.autoAudio() && s.deck !== 'forms') C.speak(D.speakText(it));
       return;
     }
     let Q = mode === 'flip' ? null : D.quiz(it, dir, mode);
@@ -443,7 +443,7 @@
       const pv = C.preview(it), L = ['Again', 'Hard', 'Good', 'Easy'];
       $('#fcact').innerHTML = (suggest ? '<p class="fc-sug muted small">Suggested grade is marked: press Enter to accept, or pick another.</p>' : '') + L.map((l, g) => `<button class="btn fc-g g${g + 1} ${suggest === g + 1 ? 'sug' : ''}" data-g="${g + 1}"><b>${l}</b><small>${C.fmtIvl(pv[g])}</small></button>`).join('');
       $$('[data-g]').forEach(b => b.onclick = () => grade(+b.dataset.g));
-      if (S().settings.autoplay && s.deck !== 'forms' && dir !== 'es') C.speak(D.speakText(it));
+      if (C.autoAudio() && s.deck !== 'forms' && dir !== 'es') C.speak(D.speakText(it));
       const sb = suggest ? $(`[data-g="${suggest}"]`) : $('[data-g="3"]'); if (sb) sb.focus();
     };
     s.flip = flip;
@@ -472,7 +472,7 @@
       $('#fcflip').onclick = () => flip();
       $('#fccard').onclick = e => { if (e.target.closest('button,a')) return; flip(); };
     }
-    if (S().settings.autoplay && s.deck === 'words' && dir === 'es') C.speak(D.speakText(it));
+    if (C.autoAudio() && s.deck === 'words' && dir === 'es') C.speak(D.speakText(it));
   }
   function grade(g) {
     const s = session, it = s.q[s.i];

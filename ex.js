@@ -30,8 +30,8 @@
     if (kind === 'intro') return { type: 'intro', es, en, ex, note: G.GRAM ? G.GRAM.formNote(v) : '' };
     if (kind === 'mc-es') return { type: 'mc', card: id, prompt: es, say: es, sub: 'What does it mean?', options: shuffle([en].concat(distractors(en, pool, 3, 1))), answer: en, en };
     if (kind === 'mc-en') return { type: 'mc', card: id, prompt: en, sub: 'Choose the Spanish', options: shuffle([es].concat(distractors(es, pool, 3, 0))), answer: es, sayAnswer: true, en };
-    if (kind === 'mc-listen') return C.canSpeak() ? { type: 'mc', card: id, listen: es, sub: 'Listen: what does it mean?', options: shuffle([en].concat(distractors(en, pool, 3, 1))), answer: en, reveal: es, en } : E.vocabEx(id, 'mc-es');
-    if (kind === 'listen') return C.canSpeak() ? { type: 'type', card: id, listen: es, sub: 'Type the word you hear', answers: C.expand(es), show: es, en } : E.vocabEx(id, 'type');
+    if (kind === 'mc-listen') return C.canListen() ? { type: 'mc', card: id, listen: es, sub: 'Listen: what does it mean?', options: shuffle([en].concat(distractors(en, pool, 3, 1))), answer: en, reveal: es, en } : E.vocabEx(id, 'mc-es');
+    if (kind === 'listen') return C.canListen() ? { type: 'type', card: id, listen: es, sub: 'Type the word you hear', answers: C.expand(es), show: es, en } : E.vocabEx(id, 'type');
     if (kind === 'context') {
       if (!ex || !ex.target) return E.vocabEx(id, 'type');
       const q = ex.pre + '___' + ex.post, GR = G.GRAM, fi = GR ? GR.formInfo(v) : null, note = fi ? GR.formNote(v, false) : '';
@@ -65,7 +65,7 @@
   E.sentEx = (id, kind) => {
     const x = item(id); if (!x) return null; const [es, en] = x.it;
     if (kind === 'scramble') return { type: 'scramble', card: id, es, en };
-    if (kind === 'listen') return C.canSpeak() ? { type: 'type', card: id, listen: es, sub: 'Dictation: write what you hear', answers: [es], show: es, en, sentence: true } : E.sentEx(id, 'scramble');
+    if (kind === 'listen') return C.canListen() ? { type: 'type', card: id, listen: es, sub: 'Dictation: write what you hear', answers: [es], show: es, en, sentence: true } : E.sentEx(id, 'scramble');
     if (kind === 'speak') return { type: 'speak', es, en };
     return { type: 'type', card: id, prompt: en, sub: 'Translate into Spanish', answers: [es], show: es, en, sentence: true, long: true };
   };
@@ -100,6 +100,15 @@
 
   // ---------- session runner ----------
   let active = null;
+  E.noListen = ex => {
+    if (!ex || !ex.listen) return ex;
+    const it = ex.card && C.ITEMS[ex.card];
+    let alt = null;
+    if (it && it.t === 'v') alt = E.vocabEx(ex.card, ex.type === 'mc' ? 'mc-es' : 'type');
+    else if (it && it.t === 's') alt = E.sentEx(ex.card, 'scramble');
+    if (alt && ex.retry) alt.retry = true;
+    return alt;
+  };
   E.run = ({ title, items, requeue = true, onDone, graded = true, exitLabel = 'Exit', exam = false, seconds = 0, more = null, noSummary = false }) => {
     items = items.filter(Boolean);
     if (more && !items.length) { const x = more([]); if (x) items.push(x); }
@@ -109,9 +118,10 @@
     const st = { items, i: 0, results: [], total: items.length, exam };
     active = st; EXAM = exam;
     let timer = null, left = seconds, timeUp = false;
-    root.innerHTML = `<div class="sess-top"><button class="btn ghost" id="sx">${esc(exitLabel)}</button><div class="sess-title">${esc(title)}</div><div class="sess-count"><span id="stimer" class="stimer" ${seconds ? '' : 'hidden'}></span> <span id="scount"></span> <button class="btn small ghost" id="srule" title="Show the rule this question practises">📖 Rule</button> <button class="btn small ghost" id="srep" title="Report a problem with this question">⚑</button></div><div class="bar"><i id="sbar"></i></div><div id="repbox" hidden></div></div><div class="sess-body" id="sbody"></div>`;
+    root.innerHTML = `<div class="sess-top"><button class="btn ghost" id="sx">${esc(exitLabel)}</button><div class="sess-title">${esc(title)}</div><div class="sess-count"><span id="stimer" class="stimer" ${seconds ? '' : 'hidden'}></span> <span id="scount"></span> <button class="btn small ghost" id="squiet" title="No listening questions for 15 minutes" hidden>🎧 Can't listen now</button> <button class="btn small ghost" id="srule" title="Show the rule this question practises">📖 Rule</button> <button class="btn small ghost" id="srep" title="Report a problem with this question">⚑</button></div><div class="bar"><i id="sbar"></i></div><div id="repbox" hidden></div></div><div class="sess-body" id="sbody"></div>`;
     $('#sx').onclick = () => finish(true);
     $('#srep').onclick = () => reportBox(title);
+    $('#squiet').onclick = () => { C.setQuiet(15); C.toast('No listening questions for 15 minutes.'); C.stopSpeak(); next(); };
     $('#srule').hidden = exam;
     $('#srule').onclick = () => {
       const r = G.GRAM && (G.GRAM.ruleFor(E._cur) || G.GRAM.ruleFor(st.items.find(i => i && i.card && C.ITEMS[i.card] && (C.ITEMS[i.card].src.grammar || C.ITEMS[i.card].t === 'p'))));
@@ -126,6 +136,9 @@
       $('#sbar').style.width = (100 * st.i / Math.max(st.items.length, more ? st.i + 1 : 1)) + '%';
       $('#scount').textContent = more ? 'Question ' + (st.results.length + 1) : (st.i + 1) + ' / ' + st.items.length;
       let ex = st.items[st.i];
+      // quiet mode: listening questions (not in exams) switch to reading or typing on the same card, or are skipped
+      if (!exam && C.quiet()) { while (st.i < st.items.length && st.items[st.i] && st.items[st.i].listen) { const alt = E.noListen(st.items[st.i]); if (alt) { st.items[st.i] = alt; break; } st.items.splice(st.i, 1); } if (st.i >= st.items.length) return finish(false); ex = st.items[st.i]; }
+      $('#squiet').hidden = exam || !ex.listen || C.quiet();
       const tip = !exam && G.GRAM && ex.type !== 'note' && G.GRAM.tipFor(ex);
       if (tip) { st.items.splice(st.i, 0, tip); ex = tip; }
       E._cur = ex;
@@ -201,7 +214,7 @@
       (!res.ok && C.ai.available() && input ? `<button class="btn ghost" id="why">Why?</button>` : '') +
       `<button class="btn primary" id="cont">Continue</button>`;
     const sayText = ex.gender ? ex.show : (ex.say || correct);
-    if (C.S.settings.autoplay && sayText && /[a-záéíóúñ]/i.test(sayText) && !ex.conj && !(ex.type === 'mc' && !ex.sayAnswer && !ex.say && !ex.listen && !ex.gender)) C.speak(ex.reveal || sayText);
+    if (C.autoAudio() && sayText && /[a-záéíóúñ]/i.test(sayText) && !ex.conj && !(ex.type === 'mc' && !ex.sayAnswer && !ex.say && !ex.listen && !ex.gender)) C.speak(ex.reveal || sayText);
     const go = r => { document.removeEventListener('keydown', key); done(r); };
     const key = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(res); } };
     setTimeout(() => document.addEventListener('keydown', key), 50);
@@ -232,7 +245,7 @@
         ${ex.ex ? `<div class="example"><span class="es">${ex.ex.target ? esc(ex.ex.pre) + '<u>' + esc(ex.ex.target) + '</u>' + esc(ex.ex.post) : esc(ex.ex.es)}</span> ${speakBtn(ex.ex.es, 'Listen to example')}<span class="en">${esc(ex.ex.en)}</span></div>` : ''}
         ${ex.note ? `<div class="formnote">${ex.note}</div>` : ''}
         <div class="foot"><button class="btn primary" id="cont">Got it</button></div></div>`;
-      bindSay(root); if (G.READER) G.READER.bindNative(root); if (C.S.settings.autoplay) C.speak(ex.es);
+      bindSay(root); if (G.READER) G.READER.bindNative(root); if (C.autoAudio()) C.speak(ex.es);
       const key = e => { if (e.key === 'Enter') { document.removeEventListener('keydown', key); done({}); } };
       setTimeout(() => document.addEventListener('keydown', key), 50);
       $('#cont', root).onclick = () => { document.removeEventListener('keydown', key); done({}); }; $('#cont', root).focus();
@@ -242,8 +255,8 @@
       root.innerHTML = `<div class="ex"><div class="sub">${esc(ex.sub)}</div>${ex.listen ? `<div class="listen-big">${speakBtn(ex.listen)}</div>` : `<div class="prompt ${ex.say || ex.promptEs ? 'es' : ''} ${ex.promptEs && ex.prompt.length > 28 ? 'cloze' : ''}">${esc(ex.prompt)}</div>${ex.say && !ex.gender && !ex.hideSay ? `<div class="say-row">${speakBtn(ex.say)}</div>` : ''}`}
         <div class="opts ${ex.gender ? 'two' : ''}">${ex.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${i + 1}</span>${esc(o)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="foot"></div></div>`;
       bindSay(root);
-      if (ex.listen && C.S.settings.autoplay !== false) setTimeout(() => C.speak(ex.listen), 200);
-      else if (ex.say && !ex.gender && !ex.hideSay && C.S.settings.autoplay) C.speak(ex.say);
+      if (ex.listen && C.S.settings.autoplay !== false && !C.quiet()) setTimeout(() => C.speak(ex.listen), 200);
+      else if (ex.say && !ex.gender && !ex.hideSay && C.autoAudio()) C.speak(ex.say);
       let answered = false;
       const choose = i => {
         if (answered) return; answered = true; document.removeEventListener('keydown', key);
@@ -265,7 +278,7 @@
         <div class="fb" aria-live="polite"></div><div class="foot"><button class="btn ghost" id="skip">I don't know</button><button class="btn primary" id="chk">Check</button></div></div>`;
       bindSay(root);
       const inp = $('#ans', root); bindAccents(root, inp); inp.focus();
-      if (ex.listen && C.S.settings.autoplay !== false) setTimeout(() => C.speak(ex.listen), 250);
+      if (ex.listen && C.S.settings.autoplay !== false && !C.quiet()) setTimeout(() => C.speak(ex.listen), 250);
       let answered = false;
       const check = (give) => {
         if (answered) return; answered = true;
@@ -334,7 +347,7 @@
       root.innerHTML = `<div class="ex"><div class="sub">Listen, then say it out loud</div><div class="prompt es">${esc(ex.es)}</div><div class="say-row">${speakBtn(ex.es)}</div><div class="hint">${esc(ex.en)}</div>
         ${dict ? `<div class="mic-row"><button class="btn mic" id="mic">${G.ICON.mic}<span>Tap and speak</span></button><div class="heard" id="heard" aria-live="polite"></div></div>` : `<p class="note">Speech recognition isn't available in this browser (it works in Chrome, Edge and Safari). Say it aloud, compare with the audio, and move on.</p>`}
         <div class="fb"></div><div class="foot"><button class="btn ghost" id="again">Repeat audio</button><button class="btn primary" id="cont">${dict ? 'Skip' : 'I said it'}</button></div></div>`;
-      bindSay(root); if (C.S.settings.autoplay) C.speak(ex.es);
+      bindSay(root); if (C.autoAudio()) C.speak(ex.es);
       $('#again', root).onclick = () => C.speak(ex.es);
       const finishSpeak = () => { C.dictOn({}); try { dict && dict.stop(); } catch (e) { } done({ ok: true }); };
       $('#cont', root).onclick = finishSpeak;

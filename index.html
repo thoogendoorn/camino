@@ -322,6 +322,11 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
 .vchat .msg.assistant{padding-right:14px}.vchat .msg.assistant.hide .vtext{filter:blur(6px);cursor:pointer;user-select:none}
 .vtrans{color:var(--mut);font-size:15px;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
 .vc-fix{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--closebg,#fff6e0);font-size:15px}.vc-fix p{margin:4px 0}
+.quietbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1.5px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer;white-space:nowrap}
+.quietbtn:hover{border-color:var(--mut)}.quietbtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.quietbtn .qs{display:none}
+@media(max-width:760px){.quietbtn{padding:4px 9px}.quietbtn .qt{display:none}.quietbtn[aria-pressed=true] .qs{display:inline}}
+#session .btn[hidden]{display:none!important}
 /* flashcards */
 .fc-decks{display:block}.fc-decks>.panel{max-width:none;margin:16px 0}.fc-deck h2 small{font:500 16px Barlow,sans-serif}
 .fc-opts{display:flex;flex-wrap:wrap;gap:10px 16px;margin:12px 0}.fc-opt{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}.fc-opt select{min-height:40px}.fc-opt.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.fc-opt.chk input{width:20px;height:20px;accent-color:var(--blue)}
@@ -366,6 +371,7 @@ button.story-card{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
     <a href="#today">Today</a><a href="#camino">Path</a><a href="#grammar">Grammar</a><a href="#review">Review</a><a href="#cards">Flashcards</a><a href="#gym">Practice</a><a href="#studio">Speak &amp; write</a><a href="#exams">Exams</a><a href="#decks">Decks</a><a href="#verbs">Verbs</a><a href="#library">Library</a><a href="#tutor">Tutor</a><a href="#progress">Progress</a><a href="#prefs">Settings</a>
   </nav>
   <button class="navarr" id="navr" type="button" aria-label="Scroll menu right" hidden>›</button><div class="navtrack" id="navtrack" aria-hidden="true" hidden><div class="navthumb" id="navthumb"></div></div></div>
+  <button id="quietbtn" class="quietbtn" type="button" aria-pressed="false" title="No listening exercises and no automatic audio for 15 minutes"><span aria-hidden="true">🎧</span><span class="qt">Can't listen</span><span class="qs" aria-hidden="true"></span></button>
   <span id="syncstate">Saved in this browser</span>
 </header>
 <main id="main"><section class="band"><h1>Cargando…</h1><p>Loading your Camino.</p></section></main>

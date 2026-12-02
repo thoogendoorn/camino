@@ -137,7 +137,7 @@
     root.innerHTML = `<div class="ex wide"><div class="sub">Dictogloss · ${esc(ex.title)}</div><p class="instr">Listen twice, then write the paragraph as closely as you can. Meaning first, then grammar and spelling.</p><div class="listen-row"><button class="btn primary" id="dplay">${G.ICON.speaker} <span>Play</span></button><button class="btn ghost" id="dslow">${G.ICON.turtle} Slowly</button><span class="muted" id="dplays">Two listens recommended</span></div><textarea id="dtx" rows="6" lang="es" spellcheck="false" placeholder="Escribe lo que has oído…"></textarea><div class="fb" aria-live="polite"></div><div class="foot"><button class="btn primary" id="dchk">Check</button></div></div>`;
     const play = slow => { const el = $('#dplays', root); if (!el) return; plays++; C.speak(ex.text, { slow }); el.textContent = 'Played ' + plays + '×'; };
     $('#dplay', root).onclick = () => play(false); $('#dslow', root).onclick = () => play(true);
-    if (C.S.settings.autoplay) setTimeout(() => play(false), 300);
+    if (C.autoAudio()) setTimeout(() => play(false), 300);
     $('#dchk', root).onclick = () => {
       const v = $('#dtx', root).value, sc = C.wordScore(v, ex.text);
       const res = { ok: sc >= 0.75, close: sc >= 0.5 && sc < 0.75, pts: Math.round(sc * 10) / 10, max: 1 };

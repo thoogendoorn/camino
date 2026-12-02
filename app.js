@@ -23,6 +23,32 @@
   A.go = r => { if (location.hash.slice(1) === r) A.render(); else location.hash = r; };
   addEventListener('hashchange', () => { if (!EX.isActive()) A.render(); window.scrollTo(0, 0); });
 
+  // ---------- quiet mode button (top bar): no listening exercises and no automatic audio for 15 minutes ----------
+  const quietUi = () => {
+    const b = $('#quietbtn'); if (!b) return;
+    const on = C.quiet(), left = C.quietLeft();
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.querySelector('.qt').textContent = on ? `No audio · ${left} min` : "Can't listen";
+    const qs = b.querySelector('.qs'); if (qs) qs.textContent = on ? left + '′' : '';
+    b.title = on ? `Listening exercises are off for ${left} more minute${left === 1 ? '' : 's'}. Tap to switch them back on.` : 'No listening exercises and no automatic audio for 15 minutes';
+    b.setAttribute('aria-label', on ? `Quiet mode on, ${left} minutes left. Switch listening back on` : "Can't listen now: pause listening exercises for 15 minutes");
+  };
+  let quietWas = C.quiet();
+  const quietTick = () => {
+    const on = C.quiet();
+    if (quietWas && !on) { C.toast('Listening exercises are back on.'); if (quiet()) A.render(); }
+    quietWas = on; quietUi();
+  };
+  addEventListener('camino-quiet', () => { quietWas = C.quiet(); quietUi(); if (quiet()) A.render(); });
+  setInterval(quietTick, 20e3);
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('#quietbtn, [data-quietoff]');
+    if (!t) return;
+    if (C.quiet() || t.hasAttribute('data-quietoff')) { C.setQuiet(0); C.toast('Listening exercises are back on.'); }
+    else { C.setQuiet(15); C.toast('No listening exercises and no automatic audio for 15 minutes. Tap 🎧 again to end it sooner.'); }
+  });
+  quietUi();
+
   // ---------- top menu as a slider: thin scrollbar, arrows when there is more, wheel and drag to slide ----------
   const navBar = () => {
     const nav = $('#nav'), l = $('#navl'), r = $('#navr'); if (!nav || nav.dataset.slider) return; nav.dataset.slider = '1';
@@ -219,7 +245,7 @@
       <h3>Comprehension</h3><div class="rq">${r.q.map((q, qi) => `<div class="q" data-q="${qi}"><p>${esc(q[0])}</p><div class="opts small">${q[1].map((o, i) => `<button class="opt" data-a="${i}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>
       <p class="muted">${Object.keys(us.reads).length} of ${u.readings.length} texts done.</p>`;
     }
-    if (k === 'listen') return head('Listen', 'Dictation trains your ear to split fast speech into words; listening quizzes check you understand words by sound alone. Use the slow button as often as you need.') + `<div class="row"><button class="btn primary" data-run="listen">Start listening</button></div>`;
+    if (k === 'listen') return head('Listen', 'Dictation trains your ear to split fast speech into words; listening quizzes check you understand words by sound alone. Use the slow button as often as you need.') + (C.quiet() ? `<p class="note">🎧 Listening is paused for ${C.quietLeft()} more minute${C.quietLeft() === 1 ? '' : 's'}. Do another step now and come back to this one later. <button class="btn small" data-quietoff>Listen now</button></p>` : `<div class="row"><button class="btn primary" data-run="listen">Start listening</button></div>`);
     if (k === 'speak') return head('Speak', 'Shadowing: listen, then say the sentence aloud straight away, copying rhythm and intonation. ' + (C.dict ? 'Your microphone checks how well you were understood.' : 'Speech recognition needs Chrome, Edge or Safari; otherwise say it aloud and compare.')) + `<div class="row wrap"><button class="btn primary" data-run="speak">Start speaking</button>${C.ai.available() ? `<a class="btn" href="#tutor" data-talk="${u.id}">Role-play with the tutor</a>` : ''}</div><p class="note">Role-play idea: ${esc(u.talk)}</p>`;
     if (k === 'write') {
       const w = S().writing[u.id] || {};
@@ -583,7 +609,7 @@
       const pending = tutorReply(text => { const last = $$('#chat .msg.assistant').pop(); if (last) { last.innerHTML = C.md(text); $('#chat').scrollTop = 1e9; } });
       A.render(); // shows the learner's message and the tutor's "…" while the reply streams in
       const live = await pending;
-      if (!live.err) { const sp = live.content.split(/\n\s*\n|Corrección/)[0]; if (C.S.settings.autoplay && chat.mode !== 'ask') C.speak(sp); }
+      if (!live.err) { const sp = live.content.split(/\n\s*\n|Corrección/)[0]; if (C.autoAudio() && chat.mode !== 'ask') C.speak(sp); }
       chat.busy = false; A.render();
       const ci = $('#cin'); if (ci) ci.focus();
     };
